@@ -1,0 +1,53 @@
+using System.Text.Json;
+
+namespace CourseShare.App.Infrastructure.Session;
+
+public sealed class RecentlyViewedCourses
+{
+    private const string SessionKey = "RecentlyViewedCourseIds";
+    private const int MaximumCourseCount = 5;
+
+    private readonly IHttpContextAccessor _httpContextAccessor;
+
+    public RecentlyViewedCourses(IHttpContextAccessor httpContextAccessor)
+    {
+        _httpContextAccessor = httpContextAccessor;
+    }
+
+    private ISession? CurrentSession => _httpContextAccessor.HttpContext?.Session;
+
+    public IReadOnlyList<int> GetCourseIds()
+    {
+        var storedValue = CurrentSession?.GetString(SessionKey);
+        if (string.IsNullOrEmpty(storedValue))
+        {
+            return Array.Empty<int>();
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<int>>(storedValue) ?? new List<int>();
+        }
+        catch (JsonException)
+        {
+            return Array.Empty<int>();
+        }
+    }
+
+    public void Add(int courseId)
+    {
+        var session = CurrentSession;
+        if (session is null)
+        {
+            return;
+        }
+
+        var courseIds = GetCourseIds()
+            .Where(existingId => existingId != courseId)
+            .Prepend(courseId)
+            .Take(MaximumCourseCount)
+            .ToList();
+
+        session.SetString(SessionKey, JsonSerializer.Serialize(courseIds));
+    }
+}

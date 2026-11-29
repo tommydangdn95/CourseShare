@@ -1,0 +1,101 @@
+@{
+    ViewData["Title"] = "Danh mục";
+}
+
+<div id="categoryManagement">
+    <div class="cs-page-head">
+        <div>
+            <h1>Danh mục</h1>
+            <p class="cs-muted mb-0" id="categorySummary" aria-live="polite">Đang tải...</p>
+        </div>
+        <button type="button" class="btn btn-primary" id="createCategoryButton"><i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm danh mục</button>
+    </div>
+
+    <form class="cs-filter-bar" id="categoryFilters" role="search">
+        <div class="cs-filter-search">
+            <label for="categorySearch" class="visually-hidden">Tìm theo tên</label>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input id="categorySearch" name="q" type="search" class="form-control" placeholder="Tìm theo tên danh mục" />
+        </div>
+    </form>
+
+    <div class="cs-table-wrap">
+        <table class="cs-table">
+            <thead>
+                <tr>
+                    <th scope="col" class="text-end">Thứ tự</th>
+                    <th scope="col">Tên danh mục</th>
+                    <th scope="col">Slug</th>
+                    <th scope="col" class="text-end">Khóa học</th>
+                    <th scope="col" class="cs-actions"><span class="visually-hidden">Thao tác</span></th>
+                </tr>
+            </thead>
+            <tbody id="categoryRows" aria-live="polite"></tbody>
+        </table>
+    </div>
+</div>
+
+<template id="category-row-template">
+    <tr>
+        <td class="text-end cs-num cs-small" data-field="display-order"></td>
+        <td>
+            <div class="fw-semibold" data-field="name"></div>
+            <div class="cs-small" data-field="description"></div>
+        </td>
+        <td class="cs-small cs-mono" data-field="slug"></td>
+        <td class="text-end cs-num">
+            <span data-field="course-count"></span>
+            <span class="cs-small d-block" data-field="published-count"></span>
+        </td>
+        <td class="cs-actions">
+            <button type="button" class="btn btn-outline-secondary btn-sm btn-icon" data-field="edit-button" data-bs-toggle="tooltip"
+                    title="Sửa danh mục" aria-label="Sửa danh mục"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+            <button type="button" class="btn btn-outline-secondary btn-sm btn-icon" data-field="delete-button" data-bs-toggle="tooltip"
+                    title="Xóa danh mục" aria-label="Xóa danh mục"><i class="bi bi-trash" aria-hidden="true"></i></button>
+        </td>
+    </tr>
+</template>
+
+<template id="empty-row-template">
+    <tr><td class="cs-table-empty" colspan="5" data-field="message"></td></tr>
+</template>
+
+<div class="modal fade" id="categoryDialog" tabindex="-1" aria-labelledby="categoryDialogTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="categoryForm" novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title h3" id="categoryDialogTitle">Thêm danh mục</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div class="cs-form-alert" data-form-alert role="alert" hidden></div>
+                <div class="mb-3">
+                    <label for="categoryName" class="form-label">Tên danh mục</label>
+                    <input id="categoryName" name="name" class="form-control" required maxlength="100"
+                           data-message-required="Vui lòng nhập tên danh mục." />
+                    <div class="invalid-feedback" data-error-for="name"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="categoryDescription" class="form-label">Mô tả</label>
+                    <textarea id="categoryDescription" name="description" class="form-control" rows="3" maxlength="500"></textarea>
+                    <div class="invalid-feedback" data-error-for="description"></div>
+                </div>
+                <div>
+                    <label for="categoryDisplayOrder" class="form-label">Thứ tự hiển thị</label>
+                    <input id="categoryDisplayOrder" name="displayOrder" type="number" class="form-control" min="0" max="9999" value="0"
+                           aria-describedby="displayOrderHelp" />
+                    <div id="displayOrderHelp" class="form-text">Số nhỏ hiển thị trước.</div>
+                    <div class="invalid-feedback" data-error-for="displayOrder"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary">Lưu danh mục</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/pages/admin/categories.js" asp-append-version="true"></script>
+}

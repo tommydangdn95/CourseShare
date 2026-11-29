@@ -1,0 +1,77 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <partial name="_Head" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <a class="visually-hidden-focusable cs-skip-link" href="#main">Bỏ qua đến nội dung chính</a>
+
+    <header class="cs-header">
+        <nav class="navbar navbar-expand-lg">
+            <div class="container cs-container gap-3">
+                <a class="cs-logo" href="/">Course<span>Share</span></a>
+
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Mở menu">
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                </button>
+
+                <div class="collapse navbar-collapse gap-3" id="mainNav">
+                    <form class="cs-header-search mx-lg-auto" action="/courses" method="get" role="search">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <input class="form-control" type="search" name="q" placeholder="Tìm khóa học"
+                               aria-label="Tìm khóa học" value="@Context.Request.Query["q"]" />
+                    </form>
+
+                    <ul class="navbar-nav align-items-lg-center gap-lg-1">
+                        <li class="nav-item"><a class="nav-link" href="/courses">Khóa học</a></li>
+
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @if (User.IsInRole(Roles.Student))
+                            {
+                                <li class="nav-item"><a class="nav-link" href="/my-learning">Khóa học của tôi</a></li>
+                            }
+                            @if (User.IsInRole(Roles.Instructor))
+                            {
+                                <li class="nav-item"><a class="nav-link" href="/instructor/courses">Quản lý khóa học</a></li>
+                            }
+                            @if (User.IsInRole(Roles.Admin))
+                            {
+                                <li class="nav-item"><a class="nav-link" href="/admin">Quản trị</a></li>
+                            }
+                            <li class="nav-item dropdown ms-lg-2">
+                                <partial name="_UserMenu" />
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item ms-lg-2">
+                                <a class="btn btn-outline-secondary" href="/account/login?returnUrl=@Uri.EscapeDataString(Context.Request.Path + Context.Request.QueryString)">Đăng nhập</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="btn btn-primary" href="/account/register">Đăng ký</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main" class="flex-grow-1">
+        @RenderBody()
+    </main>
+
+    <footer class="cs-footer">
+        <div class="container cs-container d-flex flex-column flex-sm-row justify-content-between gap-2">
+            <span>© @DateTime.Now.Year CourseShare</span>
+            <span>Bài giảng video về lập trình, cơ sở dữ liệu và DevOps</span>
+        </div>
+    </footer>
+
+    <partial name="_Scripts" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

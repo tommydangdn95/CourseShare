@@ -1,0 +1,116 @@
+@model CourseShare.App.ViewModels.Management.ManagementPage
+@{
+    Layout = "_ManagementLayout";
+    ViewData["Title"] = Model.Title;
+    var isEditing = Model.CourseId.HasValue;
+}
+
+<div id="courseEditor" data-area-base-path="@Model.AreaBasePath" data-course-id="@Model.CourseId"
+     data-is-admin-area="@Model.IsAdminArea.ToString().ToLowerInvariant()">
+    <nav aria-label="breadcrumb" class="cs-breadcrumb">
+        <a href="@Model.AreaBasePath/courses">Khóa học</a> <span aria-hidden="true">/</span> <span>@Model.Title</span>
+    </nav>
+
+    <div class="cs-page-head">
+        <div>
+            <h1>@Model.Title</h1>
+            @if (isEditing)
+            {
+                <p class="mb-0"><span class="cs-badge" data-field="status"></span></p>
+            }
+        </div>
+        @if (isEditing)
+        {
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-secondary" data-field="view-link"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Xem trang khóa học</a>
+                <a class="btn btn-outline-secondary" href="@Model.AreaBasePath/courses/@Model.CourseId/lessons"><i class="bi bi-list-ol" aria-hidden="true"></i><span>Bài giảng (<span data-field="lesson-count">0</span>)</span></a>
+                <button type="button" class="btn btn-outline-secondary" id="statusButton"></button>
+                <button type="button" class="btn btn-outline-secondary" id="deleteButton"><i class="bi bi-trash" aria-hidden="true"></i> Xóa</button>
+            </div>
+        }
+    </div>
+
+    <form id="courseForm" class="cs-card cs-form-card" novalidate aria-busy="@isEditing.ToString().ToLowerInvariant()">
+        <div class="cs-form-alert" data-form-alert role="alert" hidden></div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="mb-3">
+                    <label for="title" class="form-label">Tên khóa học</label>
+                    <input id="title" name="title" class="form-control" required maxlength="200" />
+                    <div class="invalid-feedback" data-error-for="title"></div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label for="categoryId" class="form-label">Danh mục</label>
+                        <select id="categoryId" name="categoryId" class="form-select" required
+                                data-message-required="Vui lòng chọn danh mục.">
+                            <option value="">Chọn danh mục</option>
+                        </select>
+                        <div class="invalid-feedback" data-error-for="categoryId"></div>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="level" class="form-label">Trình độ</label>
+                        <select id="level" name="level" class="form-select">
+                            <option value="0">Cơ bản</option>
+                            <option value="1">Trung cấp</option>
+                            <option value="2">Nâng cao</option>
+                        </select>
+                        <div class="invalid-feedback" data-error-for="level"></div>
+                    </div>
+                </div>
+
+                @if (Model.IsAdminArea)
+                {
+                    <div class="mb-3">
+                        <label for="instructorId" class="form-label">Giảng viên</label>
+                        <select id="instructorId" name="instructorId" class="form-select" required
+                                data-message-required="Vui lòng chọn giảng viên.">
+                            <option value="">Chọn giảng viên</option>
+                        </select>
+                        <div class="invalid-feedback" data-error-for="instructorId"></div>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label for="shortDescription" class="form-label">Mô tả ngắn</label>
+                    <textarea id="shortDescription" name="shortDescription" class="form-control" rows="3" required maxlength="500"
+                              aria-describedby="shortDescriptionHelp"></textarea>
+                    <div id="shortDescriptionHelp" class="form-text">Hiển thị trên thẻ khóa học và đầu trang chi tiết. Tối đa 500 ký tự.</div>
+                    <div class="invalid-feedback" data-error-for="shortDescription"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label">Mô tả chi tiết</label>
+                    <textarea id="description" name="description" class="form-control" rows="8" maxlength="10000"
+                              aria-describedby="descriptionHelp"></textarea>
+                    <div id="descriptionHelp" class="form-text">Văn bản thường, xuống dòng được giữ nguyên. Tối đa 10.000 ký tự.</div>
+                    <div class="invalid-feedback" data-error-for="description"></div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <label for="thumbnail" class="form-label">Ảnh bìa</label>
+                <div class="cs-course-thumb cs-thumbnail-preview mb-2">
+                    <img id="thumbnailPreview" alt="Xem trước ảnh bìa" hidden />
+                    <div class="cs-course-thumb-placeholder" id="thumbnailPlaceholder">Chưa có ảnh bìa</div>
+                </div>
+                <input id="thumbnail" name="thumbnail" type="file" class="form-control" accept="image/jpeg,image/png,image/webp"
+                       data-max-size="2097152" aria-describedby="thumbnailHelp" />
+                <div id="thumbnailHelp" class="form-text">JPG, PNG hoặc WebP, tối đa 2MB, khuyến nghị 1280×720.</div>
+                <div class="invalid-feedback" data-error-for="thumbnail"></div>
+            </div>
+        </div>
+
+        <div class="cs-form-actions">
+            <button type="submit" class="btn btn-primary">@(isEditing ? "Lưu thay đổi" : "Tạo khóa học")</button>
+            <a class="btn btn-outline-secondary" href="@Model.AreaBasePath/courses">Hủy</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/pages/manage/course-actions.js" asp-append-version="true"></script>
+    <script src="~/js/pages/manage/course-form.js" asp-append-version="true"></script>
+}

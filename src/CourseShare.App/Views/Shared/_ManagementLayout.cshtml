@@ -1,0 +1,60 @@
+@{
+    var currentArea = ViewContext.RouteData.Values["area"] as string;
+    var currentController = ViewContext.RouteData.Values["controller"] as string;
+    var navigationMenu = ManagementNavigation.ForArea(currentArea);
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <partial name="_Head" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body class="cs-manage">
+    <a class="visually-hidden-focusable cs-skip-link" href="#main">Bỏ qua đến nội dung chính</a>
+
+    <aside class="cs-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-labelledby="sidebarTitle">
+        <div class="cs-sidebar-head">
+            <a class="cs-logo cs-logo-inverse" href="/" id="sidebarTitle">Course<span>Share</span></a>
+            <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas"
+                    data-bs-target="#sidebar" aria-label="Đóng menu"></button>
+        </div>
+        <div class="cs-sidebar-label">@navigationMenu.Title</div>
+        <nav aria-label="Menu quản lý">
+            <ul class="cs-sidebar-nav">
+                @foreach (var navigationItem in navigationMenu.Items)
+                {
+                    var isActive = navigationItem.IsActiveFor(currentController);
+                    <li>
+                        <a href="@navigationItem.Href" class="@(isActive ? "active" : null)" aria-current="@(isActive ? "page" : null)">
+                            <i class="bi @navigationItem.IconClass" aria-hidden="true"></i> @navigationItem.Text
+                        </a>
+                    </li>
+                }
+            </ul>
+        </nav>
+        <div class="cs-sidebar-foot">
+            <a href="/"><i class="bi bi-arrow-left" aria-hidden="true"></i> Về trang khóa học</a>
+        </div>
+    </aside>
+
+    <div class="cs-manage-main">
+        <header class="cs-manage-topbar">
+            <button class="btn btn-outline-secondary btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas"
+                    data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Mở menu">
+                <i class="bi bi-list" aria-hidden="true"></i>
+            </button>
+            <div class="flex-grow-1"></div>
+            <div class="dropdown">
+                <partial name="_UserMenu" />
+            </div>
+        </header>
+
+        <main id="main" class="cs-manage-content">
+            @RenderBody()
+        </main>
+    </div>
+
+    <partial name="_Scripts" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,88 @@
+@{
+    ViewData["Title"] = "Người dùng";
+}
+
+<div id="userManagement">
+    <div class="cs-page-head">
+        <div>
+            <h1>Người dùng</h1>
+            <p class="cs-muted mb-0" id="userSummary" aria-live="polite">Đang tải...</p>
+        </div>
+    </div>
+
+    <form class="cs-filter-bar" id="userFilters" role="search">
+        <div class="cs-filter-search">
+            <label for="userSearch" class="visually-hidden">Tìm theo tên hoặc email</label>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input id="userSearch" name="q" type="search" class="form-control" placeholder="Tìm theo tên hoặc email" />
+        </div>
+        <div>
+            <label for="userRole" class="visually-hidden">Vai trò</label>
+            <select id="userRole" name="role" class="form-select">
+                <option value="">Mọi vai trò</option>
+                <option value="Student">Học viên</option>
+                <option value="Instructor">Giảng viên</option>
+                <option value="Admin">Admin</option>
+            </select>
+        </div>
+        <div>
+            <label for="userStatus" class="visually-hidden">Trạng thái</label>
+            <select id="userStatus" name="status" class="form-select">
+                <option value="0">Mọi trạng thái</option>
+                <option value="1">Đang hoạt động</option>
+                <option value="2">Bị khóa</option>
+            </select>
+        </div>
+    </form>
+
+    <div class="cs-table-wrap">
+        <table class="cs-table">
+            <thead>
+                <tr>
+                    <th scope="col">Người dùng</th>
+                    <th scope="col">Vai trò</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col">Ngày tạo</th>
+                    <th scope="col" class="cs-actions"><span class="visually-hidden">Thao tác</span></th>
+                </tr>
+            </thead>
+            <tbody id="userRows" aria-live="polite"></tbody>
+        </table>
+    </div>
+    <div id="userPagination" class="mt-3"></div>
+</div>
+
+<template id="user-row-template">
+    <tr>
+        <td>
+            <div class="cs-table-user">
+                <img class="cs-avatar" data-field="avatar" alt="" hidden />
+                <span class="cs-avatar" data-field="initials" aria-hidden="true"></span>
+                <div>
+                    <div class="fw-semibold"><span data-field="name"></span> <span class="cs-small" data-field="you"></span></div>
+                    <div class="cs-small" data-field="email"></div>
+                </div>
+            </div>
+        </td>
+        <td>
+            <select class="form-select form-select-sm cs-role-select" data-field="role-select">
+                <option value="Student">Học viên</option>
+                <option value="Instructor">Giảng viên</option>
+            </select>
+            <span data-field="role-text" hidden></span>
+        </td>
+        <td><span class="cs-badge" data-field="status"></span></td>
+        <td class="cs-num cs-small" data-field="created-at"></td>
+        <td class="cs-actions">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-field="lock-button"></button>
+        </td>
+    </tr>
+</template>
+
+<template id="empty-row-template">
+    <tr><td class="cs-table-empty" colspan="5" data-field="message"></td></tr>
+</template>
+
+@section Scripts {
+    <script src="~/js/pages/admin/users.js" asp-append-version="true"></script>
+}

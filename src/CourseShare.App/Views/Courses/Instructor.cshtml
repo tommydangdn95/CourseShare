@@ -1,0 +1,27 @@
+@model CourseShare.App.ViewModels.PageTitle
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="container cs-container cs-page" id="instructorProfile" data-instructor-id="@Model.Identifier">
+    <header class="cs-profile-head">
+        <img class="cs-avatar cs-avatar-large" data-field="avatar" alt="" hidden />
+        <span class="cs-avatar cs-avatar-large" data-field="initials" aria-hidden="true"></span>
+        <div>
+            <p class="cs-label mb-1">Giảng viên</p>
+            <h1 class="mb-2" data-field="name">@Model.Title</h1>
+            <p class="cs-prose cs-muted mb-0" data-field="bio"></p>
+        </div>
+    </header>
+
+    <section class="cs-section">
+        <div class="cs-section-head">
+            <h2>Khóa học <span class="cs-muted cs-num" data-field="course-count"></span></h2>
+        </div>
+        <div id="instructorCourses"></div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/pages/courses/instructor.js" asp-append-version="true"></script>
+}

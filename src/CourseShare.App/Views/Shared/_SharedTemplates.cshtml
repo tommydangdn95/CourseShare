@@ -1,0 +1,48 @@
+<template id="course-card-template">
+    <a class="cs-course-card" data-field="link">
+        <div class="cs-course-thumb">
+            <img data-field="thumbnail" alt="" loading="lazy" />
+            <div class="cs-course-thumb-placeholder" data-field="thumbnail-placeholder" aria-hidden="true"><i class="bi bi-play-btn" aria-hidden="true"></i></div>
+        </div>
+        <div class="cs-course-body">
+            <span class="cs-label" data-field="category"></span>
+            <h3 class="cs-course-title" data-field="title"></h3>
+            <span class="cs-small" data-field="instructor"></span>
+            <span class="cs-course-meta" data-field="meta"></span>
+        </div>
+    </a>
+</template>
+
+<template id="course-card-skeleton-template">
+    <div class="cs-skeleton-card" aria-hidden="true">
+        <div class="cs-skeleton-thumb"></div>
+        <div class="cs-skeleton-line"></div>
+        <div class="cs-skeleton-line"></div>
+        <div class="cs-skeleton-line"></div>
+    </div>
+</template>
+
+<template id="empty-state-template">
+    <div class="cs-empty">
+        <p data-field="message"></p>
+        <a class="btn btn-outline-secondary" data-field="action"></a>
+    </div>
+</template>
+
+<div class="modal fade" id="confirm-dialog" tabindex="-1" aria-labelledby="confirm-dialog-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h3" id="confirm-dialog-title" data-field="title"></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0" data-field="message"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" data-field="confirm">Đồng ý</button>
+            </div>
+        </div>
+    </div>
+</div>

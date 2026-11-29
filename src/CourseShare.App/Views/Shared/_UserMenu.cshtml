@@ -1,0 +1,28 @@
+@{
+    var avatarPath = User.GetAvatarPath();
+}
+<button class="cs-user-toggle dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+        aria-label="Tài khoản: @User.GetFullName()">
+    @if (!string.IsNullOrEmpty(avatarPath))
+    {
+        <img class="cs-avatar" src="/media/images/@avatarPath" alt="" />
+    }
+    else
+    {
+        <span class="cs-avatar" aria-hidden="true">@User.GetInitials()</span>
+    }
+    <span class="d-lg-none">@User.GetFullName()</span>
+</button>
+<ul class="dropdown-menu dropdown-menu-end">
+    <li class="px-3 py-2">
+        <div class="fw-semibold">@User.GetFullName()</div>
+        <div class="cs-small">@User.Identity?.Name</div>
+    </li>
+    <li><hr class="dropdown-divider" /></li>
+    <li><a class="dropdown-item" href="/account/profile"><i class="bi bi-person" aria-hidden="true"></i> Hồ sơ</a></li>
+    <li><a class="dropdown-item" href="/account/change-password"><i class="bi bi-key" aria-hidden="true"></i> Đổi mật khẩu</a></li>
+    <li><hr class="dropdown-divider" /></li>
+    <li>
+        <button type="button" class="dropdown-item" data-action="logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Đăng xuất</button>
+    </li>
+</ul>

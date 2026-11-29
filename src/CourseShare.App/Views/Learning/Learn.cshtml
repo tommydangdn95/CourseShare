@@ -1,0 +1,69 @@
+@model CourseShare.App.ViewModels.PageTitle
+@{
+    Layout = "_LearningLayout";
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="cs-learn" id="learningPage" data-course-slug="@Model.Identifier">
+    <header class="cs-learn-header">
+        <button class="btn btn-outline-secondary btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#lessonSidebar" aria-controls="lessonSidebar" aria-label="Danh sách bài học">
+            <i class="bi bi-list-ol" aria-hidden="true"></i>
+        </button>
+        <a class="cs-logo d-none d-sm-inline" href="/">Course<span>Share</span></a>
+        <span class="cs-learn-course-title" data-field="course-title">@Model.Title</span>
+        <a class="btn btn-outline-secondary btn-sm ms-auto" href="/courses/@Model.Identifier">
+            <i class="bi bi-x-lg" aria-hidden="true"></i> Thoát
+        </a>
+    </header>
+
+    <div class="cs-learn-layout">
+        <aside class="cs-learn-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="lessonSidebar" aria-labelledby="lessonSidebarTitle">
+            <div class="cs-learn-sidebar-head">
+                <h2 class="h3 mb-2" id="lessonSidebarTitle">Nội dung khóa học</h2>
+                <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas"
+                        data-bs-target="#lessonSidebar" aria-label="Đóng"></button>
+                <div class="cs-progress" data-field="progress">
+                    <div class="cs-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                         aria-label="Tiến độ khóa học" data-field="progress-track">
+                        <div class="cs-progress-bar" data-field="progress-bar"></div>
+                    </div>
+                    <span class="cs-progress-text" data-field="progress-text"></span>
+                </div>
+            </div>
+            <ol class="cs-learn-lessons" id="lessonList"></ol>
+        </aside>
+
+        <main id="main" class="cs-learn-main" aria-busy="true">
+            <div class="cs-video-frame">
+                <video id="lessonVideo" controls preload="metadata" playsinline></video>
+            </div>
+            <div class="cs-learn-content">
+                <div class="cs-learn-toolbar">
+                    <h1 class="h2 mb-0" data-field="lesson-title"></h1>
+                    <button type="button" class="btn btn-outline-secondary" id="completeButton" hidden></button>
+                </div>
+                <p class="cs-small cs-num" data-field="lesson-meta"></p>
+                <p class="cs-prose" data-field="lesson-content"></p>
+                <nav class="cs-learn-pager" aria-label="Chuyển bài">
+                    <a class="btn btn-outline-secondary" data-field="previous-link"><i class="bi bi-arrow-left" aria-hidden="true"></i> Bài trước</a>
+                    <a class="btn btn-primary" data-field="next-link">Bài tiếp <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                </nav>
+            </div>
+        </main>
+    </div>
+</div>
+
+<template id="learning-lesson-template">
+    <li>
+        <a class="cs-learn-lesson" data-field="link">
+            <span class="cs-learn-lesson-status" data-field="status" aria-hidden="true"></span>
+            <span class="cs-learn-lesson-title" data-field="title"></span>
+            <span class="cs-learn-lesson-duration cs-num" data-field="duration"></span>
+        </a>
+    </li>
+</template>
+
+@section Scripts {
+    <script src="~/js/pages/learning/learn.js" asp-append-version="true"></script>
+}

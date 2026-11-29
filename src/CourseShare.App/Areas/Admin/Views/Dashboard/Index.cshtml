@@ -1,0 +1,55 @@
+@{
+    ViewData["Title"] = "Tổng quan";
+}
+
+<div id="dashboard" aria-busy="true">
+    <div class="cs-page-head">
+        <div>
+            <h1>Tổng quan</h1>
+            <p class="cs-muted mb-0">Số liệu hiện tại của hệ thống, không tính dữ liệu đã xóa.</p>
+        </div>
+    </div>
+
+    <dl class="cs-stat-grid">
+        <div class="cs-stat"><dt>Người dùng</dt><dd class="cs-num" data-field="user-count">–</dd><span class="cs-small" data-field="user-breakdown"></span></div>
+        <div class="cs-stat"><dt>Khóa học</dt><dd class="cs-num" data-field="course-count">–</dd><span class="cs-small" data-field="course-breakdown"></span></div>
+        <div class="cs-stat"><dt>Bài giảng</dt><dd class="cs-num" data-field="lesson-count">–</dd></div>
+        <div class="cs-stat"><dt>Lượt đăng ký</dt><dd class="cs-num" data-field="enrollment-count">–</dd></div>
+    </dl>
+
+    <h2 class="mt-5 mb-3">Lối tắt</h2>
+    <div class="row g-3">
+        <div class="col-sm-6 col-xl-3">
+            <a class="cs-shortcut" href="/admin/categories">
+                <i class="bi bi-tags" aria-hidden="true"></i>
+                <span class="cs-shortcut-title">Danh mục <span class="cs-muted cs-num" data-field="category-count"></span></span>
+                <span class="cs-small">Thêm, sửa, sắp xếp danh mục khóa học</span>
+            </a>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <a class="cs-shortcut" href="/admin/courses">
+                <i class="bi bi-collection-play" aria-hidden="true"></i>
+                <span class="cs-shortcut-title">Khóa học</span>
+                <span class="cs-small">Tất cả khóa học của mọi giảng viên</span>
+            </a>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <a class="cs-shortcut" href="/admin/courses/create">
+                <i class="bi bi-plus-square" aria-hidden="true"></i>
+                <span class="cs-shortcut-title">Tạo khóa học</span>
+                <span class="cs-small">Tạo khóa học và chọn giảng viên phụ trách</span>
+            </a>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <a class="cs-shortcut" href="/admin/users">
+                <i class="bi bi-people" aria-hidden="true"></i>
+                <span class="cs-shortcut-title">Người dùng</span>
+                <span class="cs-small">Đổi vai trò, khóa và mở khóa tài khoản</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/pages/admin/dashboard.js" asp-append-version="true"></script>
+}
