@@ -1,7 +1,9 @@
+@model Login
 @{
     ViewData["Title"] = "Đăng nhập";
-    var returnUrl = Context.Request.Query["returnUrl"].ToString();
-    var registerHref = string.IsNullOrEmpty(returnUrl) ? "/account/register" : "/account/register?returnUrl=" + Uri.EscapeDataString(returnUrl);
+    var registerHref = string.IsNullOrEmpty(Model.ReturnUrl)
+        ? "/account/register"
+        : "/account/register?returnUrl=" + Uri.EscapeDataString(Model.ReturnUrl);
 }
 
 <div class="cs-auth">
@@ -9,25 +11,25 @@
         <h1 class="h3 mb-1">Đăng nhập</h1>
         <p class="cs-small mb-4">Chưa có tài khoản? <a href="@registerHref">Đăng ký</a></p>
 
-        <form id="loginForm" novalidate>
+        <form id="loginForm" asp-action="Login" method="post" novalidate>
             <div class="cs-form-alert" data-form-alert role="alert" hidden></div>
+            <input asp-for="ReturnUrl" type="hidden" />
 
             <div class="mb-3">
-                <label for="email" class="form-label">Email</label>
-                <input id="email" name="email" type="email" class="form-control" autocomplete="username"
-                       required maxlength="256" autofocus />
-                <div class="invalid-feedback" data-error-for="email"></div>
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autocomplete="username" autofocus />
+                <span asp-validation-for="Email" class="invalid-feedback"></span>
             </div>
 
             <div class="mb-3">
-                <label for="password" class="form-label">Mật khẩu</label>
-                <input id="password" name="password" type="password" class="form-control" autocomplete="current-password" required />
-                <div class="invalid-feedback" data-error-for="password"></div>
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="invalid-feedback"></span>
             </div>
 
             <div class="form-check mb-4">
-                <input id="rememberMe" name="rememberMe" type="checkbox" class="form-check-input" />
-                <label for="rememberMe" class="form-check-label">Ghi nhớ đăng nhập</label>
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label"></label>
             </div>
 
             <button type="submit" class="btn btn-primary w-100">Đăng nhập</button>
@@ -36,5 +38,6 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/pages/account/login.js" asp-append-version="true"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/applications/account/login.js" asp-append-version="true"></script>
 }

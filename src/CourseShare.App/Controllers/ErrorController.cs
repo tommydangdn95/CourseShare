@@ -1,4 +1,5 @@
 using CourseShare.App.Infrastructure.Http;
+using CourseShare.Services.Dtos.Apis;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +8,6 @@ namespace CourseShare.App.Controllers;
 
 [AllowAnonymous]
 [IgnoreAntiforgeryToken]
-[ApiExplorerSettings(IgnoreApi = true)]
 public sealed class ErrorController : Controller
 {
     private readonly ILogger<ErrorController> _logger;
@@ -20,32 +20,28 @@ public sealed class ErrorController : Controller
     [Route("error/{statusCode:int}")]
     public IActionResult Index(int statusCode)
     {
-        var originalPath = LogUnhandledExceptionAndGetPath() ?? GetReExecutedPath();
+        LogUnhandledException();
         Response.StatusCode = statusCode;
 
-        if (IsApiError(originalPath))
+        if (Request.IsAjaxRequest())
         {
-            return Json(new ApiResponse(false, ApiErrorMessages.ForStatusCode(statusCode)));
+            return Json(new ApiErrorResponse
+            {
+                IsSuccess = false,
+                Message = ErrorMessages.ForStatusCode(statusCode),
+                StatusCode = statusCode
+            });
         }
 
         return View(statusCode);
     }
 
-    private string? LogUnhandledExceptionAndGetPath()
+    private void LogUnhandledException()
     {
         var exceptionFeature = HttpContext.Features.Get<IExceptionHandlerPathFeature>();
-        if (exceptionFeature is null)
+        if (exceptionFeature is not null)
         {
-            return null;
+            _logger.LogError(exceptionFeature.Error, "Unhandled exception at {Path}", exceptionFeature.Path);
         }
-
-        _logger.LogError(exceptionFeature.Error, "Unhandled exception at {Path}", exceptionFeature.Path);
-        return exceptionFeature.Path;
     }
-
-    private string? GetReExecutedPath() =>
-        HttpContext.Features.Get<IStatusCodeReExecuteFeature>()?.OriginalPath;
-
-    private bool IsApiError(string? originalPath) =>
-        (originalPath is not null && HttpRequestExtensions.IsApiPath(originalPath)) || Request.IsApiRequest();
 }

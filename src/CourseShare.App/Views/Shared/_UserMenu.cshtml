@@ -1,11 +1,11 @@
 @{
-    var avatarPath = User.GetAvatarPath();
+    var avatarUrl = User.GetAvatarUrl();
 }
 <button class="cs-user-toggle dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
         aria-label="Tài khoản: @User.GetFullName()">
-    @if (!string.IsNullOrEmpty(avatarPath))
+    @if (avatarUrl is not null)
     {
-        <img class="cs-avatar" src="/media/images/@avatarPath" alt="" />
+        <img class="cs-avatar" src="@avatarUrl" alt="" />
     }
     else
     {
@@ -20,9 +20,9 @@
     </li>
     <li><hr class="dropdown-divider" /></li>
     <li><a class="dropdown-item" href="/account/profile"><i class="bi bi-person" aria-hidden="true"></i> Hồ sơ</a></li>
-    <li><a class="dropdown-item" href="/account/change-password"><i class="bi bi-key" aria-hidden="true"></i> Đổi mật khẩu</a></li>
+    <li><a class="dropdown-item" href="/account/changepassword"><i class="bi bi-key" aria-hidden="true"></i> Đổi mật khẩu</a></li>
     <li><hr class="dropdown-divider" /></li>
     <li>
-        <button type="button" class="dropdown-item" data-action="logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Đăng xuất</button>
+        <button type="button" class="dropdown-item js-logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> Đăng xuất</button>
     </li>
 </ul>

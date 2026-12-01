@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
     <partial name="_Head" />
@@ -18,26 +18,26 @@
                 </button>
 
                 <div class="collapse navbar-collapse gap-3" id="mainNav">
-                    <form class="cs-header-search mx-lg-auto" action="/courses" method="get" role="search">
+                    <form class="cs-header-search mx-lg-auto" action="/course" method="get" role="search">
                         <i class="bi bi-search" aria-hidden="true"></i>
-                        <input class="form-control" type="search" name="q" placeholder="Tìm khóa học"
-                               aria-label="Tìm khóa học" value="@Context.Request.Query["q"]" />
+                        <input class="form-control" type="search" name="keyword" placeholder="Tìm khóa học"
+                               aria-label="Tìm khóa học" value="@Context.Request.Query["keyword"]" />
                     </form>
 
                     <ul class="navbar-nav align-items-lg-center gap-lg-1">
-                        <li class="nav-item"><a class="nav-link" href="/courses">Khóa học</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/course">Khóa học</a></li>
 
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-                            @if (User.IsInRole(Roles.Student))
+                            @if (User.IsInRole(RoleConst.Student))
                             {
-                                <li class="nav-item"><a class="nav-link" href="/my-learning">Khóa học của tôi</a></li>
+                                <li class="nav-item"><a class="nav-link" href="/learning">Khóa học của tôi</a></li>
                             }
-                            @if (User.IsInRole(Roles.Instructor))
+                            @if (User.IsInRole(RoleConst.Instructor))
                             {
-                                <li class="nav-item"><a class="nav-link" href="/instructor/courses">Quản lý khóa học</a></li>
+                                <li class="nav-item"><a class="nav-link" href="/instructor/course">Quản lý khóa học</a></li>
                             }
-                            @if (User.IsInRole(Roles.Admin))
+                            @if (User.IsInRole(RoleConst.Admin))
                             {
                                 <li class="nav-item"><a class="nav-link" href="/admin">Quản trị</a></li>
                             }
@@ -66,7 +66,7 @@
 
     <footer class="cs-footer">
         <div class="container cs-container d-flex flex-column flex-sm-row justify-content-between gap-2">
-            <span>© @DateTime.Now.Year CourseShare</span>
+            <span>© @DateTime.UtcNow.Year CourseShare</span>
             <span>Bài giảng video về lập trình, cơ sở dữ liệu và DevOps</span>
         </div>
     </footer>

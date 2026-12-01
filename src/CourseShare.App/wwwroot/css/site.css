@@ -521,3 +521,39 @@ body.cs-loading-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+.swal2-container .cs-dialog {
+  font-family: var(--cs-font);
+  color: var(--cs-ink);
+  border-radius: var(--cs-radius-lg);
+  border: 1px solid var(--cs-line);
+  box-shadow: var(--cs-shadow);
+  padding: 1.5rem;
+}
+
+.cs-dialog .swal2-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--cs-ink);
+}
+
+.cs-dialog .swal2-html-container {
+  font-size: 1rem;
+  color: var(--cs-ink-muted);
+}
+
+.cs-dialog-actions {
+  gap: .5rem;
+}
+
+.cs-dialog .swal2-loader {
+  border-color: var(--cs-primary) transparent var(--cs-primary) transparent;
+}
+
+.cs-loading-spin {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: 2rem 0;
+  color: var(--cs-ink-muted);
+}

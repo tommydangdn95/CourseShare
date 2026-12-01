@@ -1,49 +1,42 @@
 using CourseShare.App.Infrastructure.Http;
-using CourseShare.App.Infrastructure.Storage;
-using CourseShare.Domain.Data.Seed;
+using CourseShare.Services.Data;
+using CourseShare.Services.Options;
+using Microsoft.Extensions.Options;
 
 namespace CourseShare.App.Infrastructure.Startup;
 
 public static class WebApplicationExtensions
 {
-    public static void EnsureStorageDirectories(this WebApplication application)
+    public static async Task SeedDevelopmentDataAsync(this WebApplication app)
     {
-        var rootPath = StoragePaths.ResolveRootPath(application.Configuration, application.Environment);
-        StoragePaths.EnsureDirectoriesExist(rootPath);
-    }
+        var storageOptions = app.Services.GetRequiredService<IOptions<StorageOptions>>().Value;
+        StoragePaths.EnsureDirectoriesExist(storageOptions.RootPath);
 
-    public static async Task InitializeDatabaseAsync(this WebApplication application)
-    {
-        using var scope = application.Services.CreateScope();
-        var initializer = scope.ServiceProvider.GetRequiredService<DatabaseInitializer>();
-        await initializer.InitializeAsync();
-    }
-
-    public static void UseCourseSharePipeline(this WebApplication application)
-    {
-        if (!application.Environment.IsDevelopment())
+        if (!app.Environment.IsDevelopment())
         {
-            application.UseExceptionHandler("/error/500");
-            application.UseHsts();
+            return;
         }
 
-        application.UseStatusCodePagesWithReExecute("/error/{0}");
-        application.UseMiddleware<SecurityHeadersMiddleware>();
-        application.UseHttpsRedirection();
-        application.UseStaticFiles();
-        application.UseRouting();
-        application.UseSession();
-        application.UseAuthentication();
-        application.UseAuthorization();
+        using var scope = app.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<SeedData>().SeedAsync();
     }
 
-    public static void MapCourseShareRoutes(this WebApplication application)
+    public static void UseWebPipeline(this WebApplication app)
     {
-        application.MapControllerRoute(
-            name: "areas",
-            pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
-        application.MapControllerRoute(
-            name: "default",
-            pattern: "{controller=Home}/{action=Index}/{id?}");
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseExceptionHandler("/error/500");
+            app.UseHsts();
+        }
+
+        app.UseStatusCodePagesWithReExecute("/error/{0}");
+        app.UseMiddleware<SecurityHeadersMiddleware>();
+        app.UseHttpsRedirection();
+        app.UseStaticFiles();
+        app.UseRouting();
+        app.UseSession();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.MapControllers();
     }
 }

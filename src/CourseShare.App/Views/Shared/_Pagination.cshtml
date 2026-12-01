@@ -1,23 +1,23 @@
-@model CourseShare.App.ViewModels.Fragments.PaginationViewModel
+@model Paging
 
-@if (Model.IsVisible)
+@if (Model.IsVisible())
 {
     <nav aria-label="Phân trang" class="mt-4">
         <ul class="pagination cs-pagination">
             <li class="page-item @(Model.HasPreviousPage ? null : "disabled")">
-                <button type="button" class="page-link" data-action="go-to-page" data-page="@(Model.Page - 1)"
+                <button type="button" class="page-link" data-page="@(Model.PageNumber - 1)"
                         aria-label="Trang trước" disabled="@(Model.HasPreviousPage ? null : "disabled")">‹</button>
             </li>
-            @foreach (var pageNumber in Model.VisiblePages)
+            @foreach (var pageNumber in Model.VisiblePages())
             {
-                var isCurrent = pageNumber == Model.Page;
+                var isCurrent = pageNumber == Model.PageNumber;
                 <li class="page-item @(isCurrent ? "active" : null)">
-                    <button type="button" class="page-link" data-action="go-to-page" data-page="@pageNumber"
+                    <button type="button" class="page-link" data-page="@pageNumber"
                             aria-label="Trang @pageNumber" aria-current="@(isCurrent ? "page" : null)">@pageNumber</button>
                 </li>
             }
             <li class="page-item @(Model.HasNextPage ? null : "disabled")">
-                <button type="button" class="page-link" data-action="go-to-page" data-page="@(Model.Page + 1)"
+                <button type="button" class="page-link" data-page="@(Model.PageNumber + 1)"
                         aria-label="Trang sau" disabled="@(Model.HasNextPage ? null : "disabled")">›</button>
             </li>
         </ul>

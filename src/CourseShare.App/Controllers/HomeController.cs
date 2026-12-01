@@ -2,8 +2,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CourseShare.App.Controllers;
 
-public sealed class HomeController : Controller
+[Route("")]
+[Route("[controller]")]
+public sealed class HomeController : BaseController
 {
-    [HttpGet("/")]
+    [HttpGet("")]
     public IActionResult Index() => View();
 }

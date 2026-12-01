@@ -1,7 +1,6 @@
 using System.Globalization;
-using CourseShare.Domain.Common;
-using CourseShare.Domain.Enums;
-using CourseShare.Service.Dtos.Courses;
+using CourseShare.Services.Enums;
+using CourseShare.Services.Utils;
 
 namespace CourseShare.App.Infrastructure.Presentation;
 
@@ -56,19 +55,7 @@ public static class DisplayFormat
 
     public static string Number(int value) => value.ToString("N0", VietnameseCulture);
 
-    public static string LevelLabel(CourseLevel level) => level switch
-    {
-        CourseLevel.Intermediate => "Trung cấp",
-        CourseLevel.Advanced => "Nâng cao",
-        _ => "Cơ bản"
-    };
-
-    public static string StatusLabel(CourseStatus status) => status switch
-    {
-        CourseStatus.Published => "Đang xuất bản",
-        CourseStatus.Hidden => "Đã ẩn",
-        _ => "Nháp"
-    };
+    public static string Label<TEnum>(TEnum value) where TEnum : struct, Enum => EnumHelper.GetDisplayName(value);
 
     public static string StatusBadgeClass(CourseStatus status) => status switch
     {
@@ -77,29 +64,9 @@ public static class DisplayFormat
         _ => "cs-badge-draft"
     };
 
-    public static string RoleLabel(string role) => role switch
-    {
-        Roles.Admin => "Admin",
-        Roles.Instructor => "Giảng viên",
-        Roles.Student => "Học viên",
-        _ => role
-    };
-
-    public static string CourseMeta(CourseCard course) =>
-        $"{course.LessonCount} bài · {Duration(course.TotalDurationSeconds)} · {LevelLabel(course.Level)}";
+    public static string CourseMeta(int lessonCount, int totalDurationSeconds, CourseLevel level) =>
+        $"{lessonCount} bài · {Duration(totalDurationSeconds)} · {Label(level)}";
 
     public static string ProgressWidth(int percent) =>
         $"width: {Math.Clamp(percent, 0, FullProgressPercent)}%";
-
-    public static string Initials(string fullName)
-    {
-        var nameParts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (nameParts.Length == 0)
-        {
-            return "?";
-        }
-
-        var firstInitial = char.ToUpperInvariant(nameParts[0][0]);
-        return nameParts.Length == 1 ? firstInitial.ToString() : $"{firstInitial}{char.ToUpperInvariant(nameParts[^1][0])}";
-    }
 }

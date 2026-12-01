@@ -1,14 +1,14 @@
-using CourseShare.App.Infrastructure.Http;
-using CourseShare.Service.Common;
-using CourseShare.Service.Interfaces;
+using CourseShare.Services.Applications;
+using CourseShare.Services.Dtos;
+using CourseShare.Services.Dtos.ApplicationDtos._Media;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CourseShare.App.Controllers;
 
 [AllowAnonymous]
-[Route("media")]
-public sealed class MediaController : Controller
+[Route("[controller]")]
+public sealed class MediaController : BaseController
 {
     private const int ImageCacheSeconds = 7 * 24 * 60 * 60;
 
@@ -19,26 +19,29 @@ public sealed class MediaController : Controller
         _mediaService = mediaService;
     }
 
-    [HttpGet("lessons/{lessonId:int}/video")]
-    public async Task<IActionResult> LessonVideo(int lessonId, CancellationToken cancellationToken)
+    [HttpGet("video/{lessonId:guid}")]
+    public async Task<IActionResult> Video(Guid lessonId, CancellationToken cancellationToken)
     {
-        var result = await _mediaService.GetLessonVideoAsync(lessonId, cancellationToken);
-        if (!result.Succeeded)
+        var result = await _mediaService.GetLessonVideoAsync(lessonId, CurrentUserIdOrNull, IsAdmin, cancellationToken);
+        if (!result.IsSuccess)
         {
-            return StatusCode(result.Error.ToStatusCode());
+            return ErrorResponse(result);
         }
 
         Response.Headers.CacheControl = "private, no-store";
-        return PhysicalFile(result.Value!.PhysicalPath, result.Value.ContentType, enableRangeProcessing: true);
+        return PhysicalFile(result.Data!.PhysicalPath, result.Data.ContentType, enableRangeProcessing: true);
     }
 
-    [HttpGet("images/{fileName}")]
+    [HttpGet("thumbnail/{courseId:guid}")]
     [ResponseCache(Duration = ImageCacheSeconds, Location = ResponseCacheLocation.Any)]
-    public IActionResult Image(string fileName)
-    {
-        var result = _mediaService.GetImage(fileName);
-        return result.Succeeded
-            ? PhysicalFile(result.Value!.PhysicalPath, result.Value.ContentType)
-            : StatusCode(result.Error.ToStatusCode());
-    }
+    public async Task<IActionResult> Thumbnail(Guid courseId, CancellationToken cancellationToken) =>
+        ImageOrNotFound(await _mediaService.GetThumbnailAsync(courseId, cancellationToken));
+
+    [HttpGet("avatar/{userId:guid}")]
+    [ResponseCache(Duration = ImageCacheSeconds, Location = ResponseCacheLocation.Any)]
+    public async Task<IActionResult> Avatar(Guid userId, CancellationToken cancellationToken) =>
+        ImageOrNotFound(await _mediaService.GetAvatarAsync(userId, cancellationToken));
+
+    private IActionResult ImageOrNotFound(IResultData<MediaFile> result) =>
+        result.IsSuccess ? PhysicalFile(result.Data!.PhysicalPath, result.Data.ContentType) : NotFound();
 }

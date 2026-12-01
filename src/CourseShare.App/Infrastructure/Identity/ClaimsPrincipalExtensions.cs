@@ -1,32 +1,22 @@
 using System.Security.Claims;
+using CourseShare.Services.Identity;
+using CourseShare.Services.Utils;
 
 namespace CourseShare.App.Infrastructure.Identity;
 
 public static class ClaimsPrincipalExtensions
 {
-    private const string UnknownInitials = "?";
+    public static Guid? GetUserId(this ClaimsPrincipal user) =>
+        Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : null;
 
     public static string GetFullName(this ClaimsPrincipal user) =>
         user.FindFirstValue(AppClaimsPrincipalFactory.FullNameClaimType) ?? user.Identity?.Name ?? string.Empty;
 
-    public static string? GetAvatarPath(this ClaimsPrincipal user) =>
-        user.FindFirstValue(AppClaimsPrincipalFactory.AvatarPathClaimType);
-
-    public static string GetInitials(this ClaimsPrincipal user)
+    public static string? GetAvatarUrl(this ClaimsPrincipal user)
     {
-        var nameParts = user.GetFullName().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (nameParts.Length == 0)
-        {
-            return UnknownInitials;
-        }
-
-        var firstInitial = char.ToUpperInvariant(nameParts[0][0]);
-        if (nameParts.Length == 1)
-        {
-            return firstInitial.ToString();
-        }
-
-        var lastInitial = char.ToUpperInvariant(nameParts[^1][0]);
-        return $"{firstInitial}{lastInitial}";
+        var userId = user.GetUserId();
+        return userId.HasValue ? MediaUrls.ForAvatar(userId.Value, user.FindFirstValue(AppClaimsPrincipalFactory.AvatarPathClaimType)) : null;
     }
+
+    public static string GetInitials(this ClaimsPrincipal user) => DisplayInitials.Of(user.GetFullName());
 }

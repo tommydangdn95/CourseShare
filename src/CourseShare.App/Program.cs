@@ -1,24 +1,13 @@
 using CourseShare.App.Infrastructure.Startup;
+using CourseShare.Services.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services
-    .AddPersistence(builder.Configuration)
-    .AddIdentityWithCookies()
-    .AddWebPresentation()
-    .AddSessionState()
-    .AddApplicationServices(builder.Configuration, builder.Environment);
+builder.Services.AddApplicationServices(builder.Configuration);
+builder.Services.AddWebPresentation();
+builder.Services.AddAuthenticationCookie();
 
-var application = builder.Build();
-
-application.EnsureStorageDirectories();
-
-if (application.Environment.IsDevelopment())
-{
-    await application.InitializeDatabaseAsync();
-}
-
-application.UseCourseSharePipeline();
-application.MapCourseShareRoutes();
-
-application.Run();
+var app = builder.Build();
+await app.SeedDevelopmentDataAsync();
+app.UseWebPipeline();
+app.Run();

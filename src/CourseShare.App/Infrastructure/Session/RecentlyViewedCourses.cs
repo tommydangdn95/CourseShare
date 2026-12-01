@@ -16,25 +16,25 @@ public sealed class RecentlyViewedCourses
 
     private ISession? CurrentSession => _httpContextAccessor.HttpContext?.Session;
 
-    public IReadOnlyList<int> GetCourseIds()
+    public IReadOnlyList<Guid> GetCourseIds()
     {
         var storedValue = CurrentSession?.GetString(SessionKey);
         if (string.IsNullOrEmpty(storedValue))
         {
-            return Array.Empty<int>();
+            return Array.Empty<Guid>();
         }
 
         try
         {
-            return JsonSerializer.Deserialize<List<int>>(storedValue) ?? new List<int>();
+            return JsonSerializer.Deserialize<List<Guid>>(storedValue) ?? new List<Guid>();
         }
         catch (JsonException)
         {
-            return Array.Empty<int>();
+            return Array.Empty<Guid>();
         }
     }
 
-    public void Add(int courseId)
+    public void Add(Guid courseId)
     {
         var session = CurrentSession;
         if (session is null)

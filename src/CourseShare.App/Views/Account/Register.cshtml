@@ -1,7 +1,9 @@
+@model Register
 @{
     ViewData["Title"] = "Đăng ký";
-    var returnUrl = Context.Request.Query["returnUrl"].ToString();
-    var loginHref = string.IsNullOrEmpty(returnUrl) ? "/account/login" : "/account/login?returnUrl=" + Uri.EscapeDataString(returnUrl);
+    var loginHref = string.IsNullOrEmpty(Model.ReturnUrl)
+        ? "/account/login"
+        : "/account/login?returnUrl=" + Uri.EscapeDataString(Model.ReturnUrl);
 }
 
 <div class="cs-auth">
@@ -9,40 +11,33 @@
         <h1 class="h3 mb-1">Tạo tài khoản</h1>
         <p class="cs-small mb-4">Đã có tài khoản? <a href="@loginHref">Đăng nhập</a></p>
 
-        <form id="registerForm" novalidate>
+        <form id="registerForm" asp-action="Register" method="post" novalidate>
             <div class="cs-form-alert" data-form-alert role="alert" hidden></div>
+            <input asp-for="ReturnUrl" type="hidden" />
 
             <div class="mb-3">
-                <label for="fullName" class="form-label">Họ và tên</label>
-                <input id="fullName" name="fullName" class="form-control" autocomplete="name"
-                       required maxlength="100" autofocus />
-                <div class="invalid-feedback" data-error-for="fullName"></div>
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" autocomplete="name" autofocus />
+                <span asp-validation-for="FullName" class="invalid-feedback"></span>
             </div>
 
             <div class="mb-3">
-                <label for="email" class="form-label">Email</label>
-                <input id="email" name="email" type="email" class="form-control" autocomplete="email"
-                       required maxlength="256" />
-                <div class="invalid-feedback" data-error-for="email"></div>
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autocomplete="email" />
+                <span asp-validation-for="Email" class="invalid-feedback"></span>
             </div>
 
             <div class="mb-3">
-                <label for="password" class="form-label">Mật khẩu</label>
-                <input id="password" name="password" type="password" class="form-control" autocomplete="new-password"
-                       required minlength="8" maxlength="100"
-                       pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+"
-                       data-message-pattern="Mật khẩu phải có chữ hoa, chữ thường và số."
-                       aria-describedby="passwordHelp" />
-                <div id="passwordHelp" class="form-text">Tối thiểu 8 ký tự, có chữ hoa, chữ thường và số.</div>
-                <div class="invalid-feedback" data-error-for="password"></div>
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" autocomplete="new-password" aria-describedby="passwordHelp" />
+                <div id="passwordHelp" class="form-text">Tối thiểu 8 ký tự, có chữ hoa, chữ thường và chữ số.</div>
+                <span asp-validation-for="Password" class="invalid-feedback"></span>
             </div>
 
             <div class="mb-4">
-                <label for="confirmPassword" class="form-label">Nhập lại mật khẩu</label>
-                <input id="confirmPassword" name="confirmPassword" type="password" class="form-control" autocomplete="new-password"
-                       required data-message-required="Vui lòng nhập lại mật khẩu."
-                       data-match="password" data-message-match="Mật khẩu nhập lại không khớp." />
-                <div class="invalid-feedback" data-error-for="confirmPassword"></div>
+                <label asp-for="ConfirmPassword" class="form-label"></label>
+                <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword" class="invalid-feedback"></span>
             </div>
 
             <button type="submit" class="btn btn-primary w-100">Đăng ký</button>
@@ -51,5 +46,6 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/pages/account/register.js" asp-append-version="true"></script>
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/applications/account/register.js" asp-append-version="true"></script>
 }
