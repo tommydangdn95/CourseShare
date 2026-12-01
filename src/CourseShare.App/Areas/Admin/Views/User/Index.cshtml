@@ -1,0 +1,38 @@
+@model UserListFilter
+@{
+    ViewData["Title"] = "Người dùng";
+}
+
+<div class="cs-page-head">
+    <h1>Người dùng</h1>
+    <button type="button" class="btn btn-primary js-create-user"><i class="bi bi-person-plus" aria-hidden="true"></i> Thêm người dùng</button>
+</div>
+
+<form class="cs-filter-bar" id="userFilter" role="search">
+    <div class="cs-filter-search">
+        <label for="userKeyword" class="visually-hidden">Tìm theo tên hoặc email</label>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="userKeyword" name="Keyword" type="search" class="form-control" placeholder="Tìm theo tên hoặc email" />
+    </div>
+    <div>
+        <label for="userRole" class="visually-hidden">Vai trò</label>
+        <select id="userRole" name="Role" class="form-select" asp-items="Model.RoleOptions"></select>
+    </div>
+    <div>
+        <label for="userStatus" class="visually-hidden">Trạng thái</label>
+        <select id="userStatus" name="Status" class="form-select" asp-items="Model.StatusOptions"></select>
+    </div>
+</form>
+
+<div id="listUser" aria-live="polite"></div>
+
+<div class="modal fade" id="userModal" tabindex="-1" aria-labelledby="userModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <partial name="_UserForm" model="Model.CreateUser" />
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/applications/user/index.js" asp-append-version="true"></script>
+}

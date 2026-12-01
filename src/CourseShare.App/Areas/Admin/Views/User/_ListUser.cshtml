@@ -1,0 +1,74 @@
+@model UserList
+
+<p class="cs-muted mb-3">@DisplayFormat.Number(Model.Paging.TotalRecords) người dùng</p>
+
+<div class="cs-table-wrap">
+    <table class="cs-table">
+        <thead>
+            <tr>
+                <th scope="col">Người dùng</th>
+                <th scope="col">Vai trò</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col">Ngày tạo</th>
+                <th scope="col" class="cs-actions"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td class="cs-table-empty" colspan="5">Không có người dùng nào phù hợp.</td></tr>
+            }
+            @foreach (var user in Model.Items)
+            {
+                <tr>
+                    <td>
+                        <div class="cs-table-user">
+                            @if (user.AvatarUrl is not null)
+                            {
+                                <img class="cs-avatar" src="@user.AvatarUrl" alt="" />
+                            }
+                            else
+                            {
+                                <span class="cs-avatar" aria-hidden="true">@DisplayInitials.Of(user.FullName)</span>
+                            }
+                            <div>
+                                <div class="fw-semibold">@user.FullName <span class="cs-small">@(user.IsCurrentUser ? "(bạn)" : null)</span></div>
+                                <div class="cs-small">@user.Email</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        @if (user.CanChange)
+                        {
+                            <select class="form-select form-select-sm cs-role-select js-change-user-role" aria-label="Vai trò của @user.FullName"
+                                    data-user-id="@user.UserId" data-user-name="@user.FullName" data-current-role="@user.Role">
+                                @foreach (var role in RoleConst.Assignable)
+                                {
+                                    <option value="@role" selected="@(role == user.Role ? "selected" : null)">@DisplayFormat.Label(Enum.Parse<RoleType>(role))</option>
+                                }
+                            </select>
+                        }
+                        else
+                        {
+                            <span>@user.RoleLabel</span>
+                        }
+                    </td>
+                    <td>
+                        <span class="cs-badge @(user.IsLocked ? "cs-badge-hidden" : "cs-badge-published")">@(user.IsLocked ? "Bị khóa" : "Hoạt động")</span>
+                    </td>
+                    <td class="cs-num cs-small">@DisplayFormat.Date(user.CreatedDate)</td>
+                    <td class="cs-actions">
+                        @if (user.CanChange)
+                        {
+                            <button type="button" class="btn btn-outline-secondary btn-sm @(user.IsLocked ? "js-unlock-user" : "js-lock-user")"
+                                    data-user-id="@user.UserId" data-user-name="@user.FullName"
+                                    aria-label="@(user.IsLocked ? "Mở khóa" : "Khóa") @user.FullName">@(user.IsLocked ? "Mở khóa" : "Khóa")</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<partial name="_Pagination" model="Model.Paging" />

@@ -1,0 +1,29 @@
+@{
+    ViewData["Title"] = "Danh mục";
+}
+
+<div class="cs-page-head">
+    <h1>Danh mục</h1>
+    <button type="button" class="btn btn-primary js-create-category"><i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm danh mục</button>
+</div>
+
+<form class="cs-filter-bar" id="categoryFilter" role="search">
+    <div class="cs-filter-search">
+        <label for="categoryKeyword" class="visually-hidden">Tìm theo tên</label>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="categoryKeyword" name="Keyword" type="search" class="form-control" placeholder="Tìm theo tên danh mục" />
+    </div>
+</form>
+
+<div id="listCategory" aria-live="polite"></div>
+
+<div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/applications/category/index.js" asp-append-version="true"></script>
+}

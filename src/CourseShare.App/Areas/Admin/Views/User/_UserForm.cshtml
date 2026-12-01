@@ -1,0 +1,43 @@
+@model CreateUser
+
+<form class="modal-content" id="userForm" asp-action="Create" method="post" novalidate>
+    <div class="modal-header">
+        <h2 class="modal-title h3" id="userModalTitle">Thêm người dùng</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+    </div>
+    <div class="modal-body">
+        <div class="cs-form-alert" data-form-alert role="alert" hidden></div>
+        <div class="mb-3">
+            <label asp-for="FullName" class="form-label"></label>
+            <input asp-for="FullName" class="form-control" autocomplete="off" />
+            <span asp-validation-for="FullName" class="invalid-feedback"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" autocomplete="off" />
+            <span asp-validation-for="Email" class="invalid-feedback"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Role" class="form-label"></label>
+            <select asp-for="Role" class="form-select" asp-items="Model.RoleOptions"></select>
+            <span asp-validation-for="Role" class="invalid-feedback"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Password" class="form-label"></label>
+            <input asp-for="Password" class="form-control" autocomplete="new-password"
+                   aria-describedby="passwordHelp" />
+            <div id="passwordHelp" class="form-text">Tối thiểu 8 ký tự, có chữ hoa, chữ thường và chữ số. Gửi mật khẩu này cho người dùng để họ đăng nhập và tự đổi.</div>
+            <span asp-validation-for="Password" class="invalid-feedback"></span>
+        </div>
+        <div>
+            <label asp-for="ConfirmPassword" class="form-label"></label>
+            <input asp-for="ConfirmPassword" class="form-control"
+                   autocomplete="new-password" />
+            <span asp-validation-for="ConfirmPassword" class="invalid-feedback"></span>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+        <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
+    </div>
+</form>
