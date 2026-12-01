@@ -1,0 +1,27 @@
+@model LessonList
+@{
+    Layout = "_ManagementLayout";
+    ViewData["Title"] = "Bài giảng · " + Model.CourseTitle;
+    var basePath = Model.ManagementBasePath;
+}
+
+<nav aria-label="breadcrumb" class="cs-breadcrumb">
+    <a href="@basePath/course">Khóa học</a> <span aria-hidden="true">/</span>
+    <a href="@basePath/course/edit/@Model.CourseId">@Model.CourseTitle</a> <span aria-hidden="true">/</span>
+    <span>Bài giảng</span>
+</nav>
+
+<div class="cs-page-head">
+    <h1>Bài giảng</h1>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href="@basePath/course/edit/@Model.CourseId"><i class="bi bi-pencil" aria-hidden="true"></i> Sửa thông tin khóa học</a>
+        <a class="btn btn-primary" href="@basePath/lesson/create?courseId=@Model.CourseId"><i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm bài giảng</a>
+    </div>
+</div>
+
+<div id="listLesson" data-base-url="@basePath/lesson" data-course-id="@Model.CourseId" aria-live="polite"></div>
+
+@section Scripts {
+    <script src="~/lib/sortablejs/Sortable.min.js"></script>
+    <script src="~/js/applications/lesson/index.js" asp-append-version="true"></script>
+}

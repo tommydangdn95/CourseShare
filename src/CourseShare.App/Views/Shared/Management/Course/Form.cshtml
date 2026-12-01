@@ -1,0 +1,116 @@
+@model CreateCourse
+@{
+    Layout = "_ManagementLayout";
+    var updateModel = Model as UpdateCourse;
+    var isEditing = updateModel is not null;
+    ViewData["Title"] = isEditing ? "Sửa khóa học" : "Tạo khóa học";
+    var basePath = Model.ManagementBasePath;
+}
+
+<nav aria-label="breadcrumb" class="cs-breadcrumb">
+    <a href="@basePath/course">Khóa học</a> <span aria-hidden="true">/</span> <span>@ViewData["Title"]</span>
+</nav>
+
+<div class="cs-page-head">
+    <div>
+        <h1>@(updateModel?.Title ?? "Tạo khóa học")</h1>
+        @if (updateModel is not null)
+        {
+            <p class="mb-0">
+                <span class="cs-badge @DisplayFormat.StatusBadgeClass(updateModel.Status)">@updateModel.StatusLabel</span>
+                <span class="cs-small ms-2">@updateModel.LessonCount bài · @DisplayFormat.Number(updateModel.EnrollmentCount) học viên</span>
+            </p>
+        }
+    </div>
+    @if (updateModel is not null)
+    {
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" href="/course/detail/@updateModel.Slug"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Xem trang khóa học</a>
+            <a class="btn btn-outline-secondary" href="@basePath/lesson?courseId=@updateModel.CourseId"><i class="bi bi-list-ol" aria-hidden="true"></i> Bài giảng (@updateModel.LessonCount)</a>
+        </div>
+    }
+</div>
+
+<form id="courseForm" action="@basePath/course/@(isEditing ? "edit" : "create")" method="post" enctype="multipart/form-data"
+      class="cs-card cs-form-card" novalidate>
+    <div class="cs-form-alert" data-form-alert role="alert" hidden></div>
+    @if (updateModel is not null)
+    {
+        <input type="hidden" name="CourseId" value="@updateModel.CourseId" />
+    }
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="invalid-feedback"></span>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label asp-for="CategoryId" class="form-label"></label>
+                    <select asp-for="CategoryId" class="form-select" asp-items="Model.CategoryOptions">
+                        <option value="">Chọn danh mục</option>
+                    </select>
+                    <span asp-validation-for="CategoryId" class="invalid-feedback"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Level" class="form-label"></label>
+                    <select asp-for="Level" class="form-select" asp-items="Model.LevelOptions"></select>
+                    <span asp-validation-for="Level" class="invalid-feedback"></span>
+                </div>
+            </div>
+
+            @if (Model.CanChooseInstructor)
+            {
+                <div class="mb-3">
+                    <label asp-for="InstructorId" class="form-label"></label>
+                    <select asp-for="InstructorId" class="form-select" asp-items="Model.InstructorOptions" aria-describedby="instructorHelp">
+                        <option value="">Tôi phụ trách</option>
+                    </select>
+                    <div id="instructorHelp" class="form-text">Danh sách gồm tài khoản Giảng viên và Admin.</div>
+                    <span asp-validation-for="InstructorId" class="invalid-feedback"></span>
+                </div>
+            }
+
+            <div class="mb-3">
+                <label asp-for="ShortDescription" class="form-label"></label>
+                <textarea asp-for="ShortDescription" class="form-control" rows="3" aria-describedby="shortDescriptionHelp"></textarea>
+                <div id="shortDescriptionHelp" class="form-text">Hiển thị trên thẻ khóa học và đầu trang chi tiết. Tối đa 500 ký tự.</div>
+                <span asp-validation-for="ShortDescription" class="invalid-feedback"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="8" aria-describedby="descriptionHelp"></textarea>
+                <div id="descriptionHelp" class="form-text">Văn bản thường, xuống dòng được giữ nguyên. Tối đa 10.000 ký tự.</div>
+                <span asp-validation-for="Description" class="invalid-feedback"></span>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <label asp-for="Thumbnail" class="form-label"></label>
+            <div class="cs-course-thumb cs-thumbnail-preview mb-2">
+                <img id="thumbnailPreview" src="@updateModel?.ThumbnailUrl" alt="Xem trước ảnh bìa"
+                     hidden="@(updateModel?.ThumbnailUrl is null ? "hidden" : null)" />
+                <div class="cs-course-thumb-placeholder" id="thumbnailPlaceholder"
+                     hidden="@(updateModel?.ThumbnailUrl is null ? null : "hidden")">Chưa có ảnh bìa</div>
+            </div>
+            <input asp-for="Thumbnail" type="file" class="form-control" accept="@UploadConst.AcceptedImageTypes"
+                   data-max-megabytes="@Model.MaximumImageSizeInMegabytes" aria-describedby="thumbnailHelp" />
+            <div id="thumbnailHelp" class="form-text">JPG, PNG hoặc WebP, tối đa @(Model.MaximumImageSizeInMegabytes)MB, khuyến nghị 1280×720.</div>
+            <span asp-validation-for="Thumbnail" class="invalid-feedback"></span>
+        </div>
+    </div>
+
+    <div class="cs-form-actions">
+        <button type="submit" class="btn btn-primary">@(isEditing ? "Lưu thay đổi" : "Tạo khóa học")</button>
+        <a class="btn btn-outline-secondary" href="@basePath/course">Hủy</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/applications/course/form.js" asp-append-version="true"></script>
+}

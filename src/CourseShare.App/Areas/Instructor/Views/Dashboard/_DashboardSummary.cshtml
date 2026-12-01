@@ -1,0 +1,17 @@
+@model InstructorDashboardSummary
+
+<dl class="cs-stat-grid">
+    <div class="cs-stat">
+        <dt>Khóa học</dt>
+        <dd class="cs-num">@DisplayFormat.Number(Model.CourseCount)</dd>
+        <span class="cs-small">@DisplayFormat.Number(Model.PublishedCourseCount) đang xuất bản · @DisplayFormat.Number(Model.DraftCourseCount) nháp</span>
+    </div>
+    <div class="cs-stat">
+        <dt>Bài giảng</dt>
+        <dd class="cs-num">@DisplayFormat.Number(Model.LessonCount)</dd>
+    </div>
+    <div class="cs-stat">
+        <dt>Lượt đăng ký</dt>
+        <dd class="cs-num">@DisplayFormat.Number(Model.EnrollmentCount)</dd>
+    </div>
+</dl>
