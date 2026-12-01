@@ -1,0 +1,30 @@
+@model CourseDetailPage
+@{
+    ViewData["Title"] = Model.Course.Title;
+}
+
+<div class="container cs-container cs-page">
+    <div id="courseDetail" data-slug="@Model.Course.Slug" aria-live="polite">
+        <p class="cs-muted">Đang tải khóa học...</p>
+    </div>
+</div>
+
+<div class="modal fade" id="lessonPreviewModal" tabindex="-1" aria-labelledby="lessonPreviewModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h3" id="lessonPreviewModalTitle">Xem thử</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="cs-video-frame">
+                    <video controls preload="metadata" id="lessonPreviewVideo"></video>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/applications/catalog/detail.js" asp-append-version="true"></script>
+}

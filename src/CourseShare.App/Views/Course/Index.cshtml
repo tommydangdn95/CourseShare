@@ -1,0 +1,39 @@
+@model CatalogFilter
+@{
+    ViewData["Title"] = "Khóa học";
+}
+
+<div class="container cs-container cs-page">
+    <div class="cs-page-head">
+        <h1>Khóa học</h1>
+    </div>
+
+    <form class="cs-filter-bar" id="catalogFilter" role="search">
+        <div class="cs-filter-search">
+            <label for="catalogKeyword" class="visually-hidden">Từ khóa</label>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input id="catalogKeyword" name="Keyword" type="search" class="form-control" placeholder="Tìm theo tên hoặc mô tả" />
+        </div>
+        <div>
+            <label for="catalogCategory" class="visually-hidden">Danh mục</label>
+            <select id="catalogCategory" name="CategoryId" class="form-select" asp-items="Model.CategoryOptions"></select>
+        </div>
+        <div>
+            <label for="catalogLevel" class="visually-hidden">Trình độ</label>
+            <select id="catalogLevel" name="Level" class="form-select" asp-items="Model.LevelOptions"></select>
+        </div>
+        <div>
+            <label for="catalogSortOrder" class="visually-hidden">Sắp xếp</label>
+            <select id="catalogSortOrder" name="SortOrder" class="form-select" asp-items="Model.SortOptions"></select>
+        </div>
+    </form>
+
+    <div id="listCatalogSkeleton" hidden>
+        <partial name="_CourseGridSkeleton" model="8" />
+    </div>
+    <div id="listCatalog" aria-live="polite"></div>
+</div>
+
+@section Scripts {
+    <script src="~/js/applications/catalog/index.js" asp-append-version="true"></script>
+}

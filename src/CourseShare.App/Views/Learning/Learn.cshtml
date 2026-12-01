@@ -1,0 +1,29 @@
+@model LearningCourse
+@{
+    Layout = "_LearningLayout";
+    ViewData["Title"] = Model.Title;
+    var requestedLessonId = ViewContext.RouteData.Values["lessonId"] as string;
+}
+
+<div class="cs-learn">
+    <header class="cs-learn-header">
+        <button class="btn btn-outline-secondary btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#lessonSidebar" aria-controls="lessonSidebar" aria-label="Danh sách bài học">
+            <i class="bi bi-list-ol" aria-hidden="true"></i>
+        </button>
+        <a class="cs-logo d-none d-sm-inline" href="/">Course<span>Share</span></a>
+        <span class="cs-learn-course-title">@Model.Title</span>
+        <a class="btn btn-outline-secondary btn-sm ms-auto" href="/course/detail/@Model.Slug">
+            <i class="bi bi-x-lg" aria-hidden="true"></i> Thoát
+        </a>
+    </header>
+
+    <div id="learningLesson" class="cs-learn-body-content" data-course-slug="@Model.Slug" data-course-title="@Model.Title"
+         data-lesson-id="@requestedLessonId">
+        <p class="cs-muted p-4">Đang tải bài học...</p>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/applications/learning/learn.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,58 @@
+@model LearningCourseList
+@{
+    var isLearningSelected = Model.Status == LearningStatus.Learning;
+    var emptyState = new EmptyState(
+        isLearningSelected ? "Bạn chưa đăng ký khóa học nào." : "Bạn chưa hoàn thành khóa học nào.",
+        "Xem danh sách khóa học", "/course");
+}
+
+<div class="nav cs-tabs" role="tablist">
+    <button class="nav-link js-select-learning-status @(isLearningSelected ? "active" : null)" type="button" role="tab"
+            aria-selected="@isLearningSelected.ToString().ToLowerInvariant()" data-status="@((int)LearningStatus.Learning)">
+        Đang học <span class="cs-num">(@Model.LearningCount)</span>
+    </button>
+    <button class="nav-link js-select-learning-status @(isLearningSelected ? null : "active")" type="button" role="tab"
+            aria-selected="@((!isLearningSelected).ToString().ToLowerInvariant())" data-status="@((int)LearningStatus.Completed)">
+        Đã hoàn thành <span class="cs-num">(@Model.CompletedCount)</span>
+    </button>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <partial name="_EmptyState" model="emptyState" />
+}
+else
+{
+    <div class="cs-learning-list">
+        @foreach (var course in Model.Items)
+        {
+            var learnLabel = course.CompletedDate is not null ? "Xem lại" : course.CompletedLessonCount > 0 ? "Học tiếp" : "Vào học";
+            <article class="cs-learning-card">
+                <a class="cs-learning-thumb" href="/course/detail/@course.Slug" tabindex="-1" aria-hidden="true">
+                    @if (course.ThumbnailUrl is not null)
+                    {
+                        <img src="@course.ThumbnailUrl" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <div class="cs-course-thumb-placeholder"><i class="bi bi-play-btn"></i></div>
+                    }
+                </a>
+                <div class="cs-learning-body">
+                    <h2 class="h3 mb-1"><a class="cs-plain-link" href="/course/detail/@course.Slug">@course.Title</a></h2>
+                    <p class="cs-small mb-2">@course.InstructorName · Đăng ký ngày <span class="cs-num">@DisplayFormat.Date(course.EnrolledDate)</span></p>
+                    <div class="cs-progress">
+                        <div class="cs-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                             aria-valuenow="@course.ProgressPercent" aria-label="Tiến độ @course.Title">
+                            <div class="cs-progress-bar" style="@DisplayFormat.ProgressWidth(course.ProgressPercent)"></div>
+                        </div>
+                        <span class="cs-progress-text">@course.CompletedLessonCount/@course.LessonCount bài</span>
+                    </div>
+                </div>
+                <div class="cs-learning-action">
+                    <a class="btn btn-primary" href="/learning/learn/@course.Slug">@learnLabel</a>
+                </div>
+            </article>
+        }
+    </div>
+}

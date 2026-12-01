@@ -4,8 +4,27 @@
 
 <section class="cs-hero">
     <div class="container cs-container">
-        <h1 class="cs-display">Học lập trình qua bài giảng video</h1>
-        <p class="cs-hero-lead">Khóa học về lập trình web, mobile, cơ sở dữ liệu và DevOps do giảng viên CourseShare biên soạn.</p>
-        <a class="btn btn-primary btn-lg" href="/course">Xem danh sách khóa học</a>
+        <p class="cs-label mb-3">Thư viện bài giảng video</p>
+        <h1 class="cs-display">Khóa học video về lập trình, cơ sở dữ liệu và DevOps</h1>
+        <p class="cs-hero-lead">
+            Mỗi khóa học chia thành bài ngắn, có ghi chú đi kèm và đánh dấu tiến độ từng bài.
+            Đăng ký miễn phí, học theo thứ tự của giảng viên.
+        </p>
+        <form class="cs-hero-search" action="/course" method="get" role="search">
+            <label class="visually-hidden" for="heroSearch">Tìm khóa học</label>
+            <input id="heroSearch" class="form-control form-control-lg" type="search" name="keyword"
+                   placeholder="Ví dụ: ASP.NET Core, SQL Server, Docker" />
+            <button class="btn btn-primary btn-lg" type="submit">Tìm khóa học</button>
+        </form>
     </div>
 </section>
+
+<div id="homeSections" class="cs-home-catalog" aria-live="polite">
+    <section class="container cs-container cs-section">
+        <partial name="_CourseGridSkeleton" model="4" />
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/applications/home/index.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <partial name="_Head" />
+</head>
+<body class="cs-learn-body">
+    <a class="visually-hidden-focusable cs-skip-link" href="#main">Bỏ qua đến nội dung chính</a>
+    @RenderBody()
+    <partial name="_Scripts" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

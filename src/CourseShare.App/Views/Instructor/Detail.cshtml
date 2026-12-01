@@ -1,0 +1,14 @@
+@model InstructorDetail
+@{
+    ViewData["Title"] = Model.FullName;
+}
+
+<div class="container cs-container cs-page">
+    <div id="instructorDetail" data-instructor-id="@Model.InstructorId" aria-live="polite">
+        <partial name="_CourseGridSkeleton" model="4" />
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/applications/instructor/detail.js" asp-append-version="true"></script>
+}

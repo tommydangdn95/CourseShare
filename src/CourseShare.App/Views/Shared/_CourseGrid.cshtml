@@ -1,0 +1,15 @@
+@model CourseGrid
+
+@if (Model.Courses.Count == 0)
+{
+    <partial name="_EmptyState" model="Model.EmptyState" />
+}
+else
+{
+    <div class="cs-course-grid">
+        @foreach (var course in Model.Courses)
+        {
+            <partial name="_CourseCard" model="course" />
+        }
+    </div>
+}

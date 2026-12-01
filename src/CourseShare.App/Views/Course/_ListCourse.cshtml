@@ -1,0 +1,13 @@
+@model CourseCardList
+@{
+    var summary = Model.Paging.TotalRecords == 0
+        ? "Không có khóa học phù hợp."
+        : $"{DisplayFormat.Number(Model.Paging.TotalRecords)} khóa học";
+    var emptyState = Model.HasFilter
+        ? new EmptyState("Không tìm thấy khóa học nào. Thử bỏ bớt bộ lọc hoặc dùng từ khóa khác.", "Xem tất cả khóa học", "/course")
+        : new EmptyState("Chưa có khóa học nào được xuất bản.");
+}
+
+<p class="cs-muted">@summary</p>
+<partial name="_CourseGrid" model="new CourseGrid(Model.Items, emptyState)" />
+<partial name="_Pagination" model="Model.Paging" />

@@ -1,0 +1,13 @@
+@model int
+
+<div class="cs-course-grid" aria-hidden="true">
+    @for (var cardIndex = 0; cardIndex < Model; cardIndex++)
+    {
+        <div class="cs-skeleton-card">
+            <div class="cs-skeleton-thumb"></div>
+            <div class="cs-skeleton-line"></div>
+            <div class="cs-skeleton-line"></div>
+            <div class="cs-skeleton-line"></div>
+        </div>
+    }
+</div>

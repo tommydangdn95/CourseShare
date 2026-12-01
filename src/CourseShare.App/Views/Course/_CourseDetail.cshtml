@@ -1,0 +1,115 @@
+@model CourseDetailPage
+@{
+    var course = Model.Course;
+    var viewer = Model.Viewer;
+    var learnUrl = $"/learning/learn/{course.Slug}";
+    var loginUrl = "/account/login?returnUrl=" + Uri.EscapeDataString($"/course/detail/{course.Slug}");
+}
+
+<div class="cs-detail">
+    <article class="cs-detail-main">
+        <p class="cs-label mb-2">@course.CategoryName</p>
+        <h1>@course.Title</h1>
+        @if (course.Status != CourseStatus.Published)
+        {
+            <p><span class="cs-badge @DisplayFormat.StatusBadgeClass(course.Status)">@course.StatusLabel</span>
+                <span class="cs-small ms-2">Chỉ chủ khóa học và Admin xem được trang này.</span></p>
+        }
+        <p class="cs-detail-lead">@course.ShortDescription</p>
+        <p class="cs-small cs-num">@DisplayFormat.CourseMeta(course.LessonCount, course.TotalDurationSeconds, course.Level)</p>
+        <p class="cs-small">Giảng viên: <a href="/instructor/detail/@course.InstructorId">@course.InstructorName</a></p>
+
+        @if (!string.IsNullOrWhiteSpace(course.Description))
+        {
+            <section class="cs-detail-section">
+                <h2>Giới thiệu</h2>
+                <p class="cs-prose">@course.Description</p>
+            </section>
+        }
+
+        <section class="cs-detail-section">
+            <h2>Nội dung khóa học</h2>
+            @if (course.Lessons.Count == 0)
+            {
+                <p class="cs-small">Khóa học chưa có bài giảng.</p>
+            }
+            else
+            {
+                <ol class="cs-outline">
+                    @for (var lessonIndex = 0; lessonIndex < course.Lessons.Count; lessonIndex++)
+                    {
+                        var lesson = course.Lessons[lessonIndex];
+                        <li class="cs-outline-item">
+                            <span class="cs-outline-index cs-num">@((lessonIndex + 1).ToString("00"))</span>
+                            <span class="cs-outline-title">@lesson.Title</span>
+                            @if (lesson.IsPreview)
+                            {
+                                <button type="button" class="cs-badge cs-badge-preview cs-badge-button js-preview-lesson"
+                                        data-lesson-id="@lesson.LessonId" data-lesson-title="@lesson.Title"
+                                        aria-label="Xem thử bài @lesson.Title">Xem thử</button>
+                            }
+                            <span class="cs-outline-duration cs-num">@DisplayFormat.Clock(lesson.DurationSeconds)</span>
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+    </article>
+
+    <aside class="cs-detail-aside">
+        <div class="cs-detail-card">
+            <div class="cs-course-thumb">
+                @if (course.ThumbnailUrl is not null)
+                {
+                    <img src="@course.ThumbnailUrl" alt="" />
+                }
+                else
+                {
+                    <div class="cs-course-thumb-placeholder" aria-hidden="true"><i class="bi bi-play-btn"></i></div>
+                }
+            </div>
+            <div class="cs-detail-card-body">
+                <div class="cs-detail-actions">
+                    @if (viewer.CanManage)
+                    {
+                        <div class="d-grid gap-2">
+                            <a class="btn btn-primary btn-lg" href="@viewer.ManagementBasePath/course/edit/@course.CourseId">Quản lý khóa học</a>
+                            <a class="btn btn-outline-secondary" href="@learnUrl">Xem trang học</a>
+                        </div>
+                    }
+                    else if (!viewer.IsAuthenticated)
+                    {
+                        <div class="d-grid gap-2">
+                            <a class="btn btn-primary btn-lg" href="@loginUrl">Đăng nhập để đăng ký</a>
+                            <p class="cs-small mb-0 text-center">Đăng ký miễn phí, học theo tiến độ của bạn.</p>
+                        </div>
+                    }
+                    else if (viewer.IsEnrolled)
+                    {
+                        <div class="d-grid gap-2">
+                            <a class="btn btn-primary btn-lg" href="@learnUrl">@(viewer.HasStartedLearning ? "Học tiếp" : "Vào học")</a>
+                            <button type="button" class="btn btn-link cs-link-muted js-cancel-enrollment"
+                                    data-course-id="@course.CourseId" data-course-title="@course.Title">Hủy đăng ký</button>
+                        </div>
+                    }
+                    else if (viewer.IsStudent)
+                    {
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-primary btn-lg js-enroll-course" data-course-id="@course.CourseId">Đăng ký khóa học</button>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="cs-small mb-0">Chỉ tài khoản học viên mới đăng ký được khóa học.</p>
+                    }
+                </div>
+                <dl class="cs-facts">
+                    <div><dt>Số bài</dt><dd class="cs-num">@course.LessonCount bài</dd></div>
+                    <div><dt>Thời lượng</dt><dd class="cs-num">@DisplayFormat.Duration(course.TotalDurationSeconds)</dd></div>
+                    <div><dt>Trình độ</dt><dd>@course.LevelLabel</dd></div>
+                    <div><dt>Học viên</dt><dd class="cs-num">@DisplayFormat.Number(course.EnrollmentCount)</dd></div>
+                </dl>
+            </div>
+        </div>
+    </aside>
+</div>
