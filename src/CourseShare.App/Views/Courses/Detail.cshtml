@@ -1,102 +1,24 @@
 @model CourseShare.App.ViewModels.PageTitle
 @{
     ViewData["Title"] = Model.Title;
-    var manageBasePath = User.IsInRole(Roles.Admin) ? "/admin" : "/instructor";
 }
 
-<div class="container cs-container cs-page" id="courseDetail"
-     data-slug="@Model.Identifier" data-manage-base-path="@manageBasePath" aria-busy="true">
-    <div class="cs-detail">
-        <article class="cs-detail-main">
-            <p class="cs-label mb-2" data-field="category"></p>
-            <h1 data-field="title">@Model.Title</h1>
-            <p class="cs-detail-lead" data-field="short-description"></p>
-            <p class="cs-small cs-num" data-field="meta"></p>
-            <p class="cs-small">
-                Giảng viên: <a data-field="instructor-link"><span data-field="instructor"></span></a>
-            </p>
-
-            <section class="cs-detail-section" data-field="description-section" hidden>
-                <h2>Giới thiệu</h2>
-                <p class="cs-prose" data-field="description"></p>
-            </section>
-
-            <section class="cs-detail-section">
-                <h2>Nội dung khóa học</h2>
-                <ol class="cs-outline" id="lessonOutline"></ol>
-            </section>
-        </article>
-
-        <aside class="cs-detail-aside">
-            <div class="cs-detail-card">
-                <div class="cs-course-thumb">
-                    <img data-field="thumbnail" alt="" hidden />
-                    <div class="cs-course-thumb-placeholder" data-field="thumbnail-placeholder" aria-hidden="true"><i class="bi bi-play-btn" aria-hidden="true"></i></div>
-                </div>
-                <div class="cs-detail-card-body">
-                    <div class="cs-detail-actions" id="courseActions" aria-live="polite"></div>
-                    <dl class="cs-facts">
-                        <div><dt>Số bài</dt><dd class="cs-num" data-field="lesson-count"></dd></div>
-                        <div><dt>Thời lượng</dt><dd class="cs-num" data-field="duration"></dd></div>
-                        <div><dt>Trình độ</dt><dd data-field="level"></dd></div>
-                        <div><dt>Học viên</dt><dd class="cs-num" data-field="enrollment-count"></dd></div>
-                    </dl>
-                </div>
-            </div>
-        </aside>
+<div class="container cs-container cs-page">
+    <div id="courseDetail" data-slug="@Model.Identifier" aria-live="polite" aria-busy="true">
+        <p class="cs-muted">Đang tải khóa học...</p>
     </div>
 </div>
-
-<template id="lesson-outline-template">
-    <li class="cs-outline-item">
-        <span class="cs-outline-index cs-num" data-field="index"></span>
-        <span class="cs-outline-title" data-field="title"></span>
-        <button type="button" class="cs-badge cs-badge-preview cs-badge-button" data-field="preview" hidden>Xem thử</button>
-        <span class="cs-outline-duration cs-num" data-field="duration"></span>
-    </li>
-</template>
-
-<template id="course-actions-guest-template">
-    <div class="d-grid gap-2">
-        <a class="btn btn-primary btn-lg" data-field="login-link">Đăng nhập để đăng ký</a>
-        <p class="cs-small mb-0 text-center">Đăng ký miễn phí, học theo tiến độ của bạn.</p>
-    </div>
-</template>
-
-<template id="course-actions-enroll-template">
-    <div class="d-grid gap-2">
-        <button type="button" class="btn btn-primary btn-lg" data-field="enroll-button">Đăng ký khóa học</button>
-    </div>
-</template>
-
-<template id="course-actions-enrolled-template">
-    <div class="d-grid gap-2">
-        <a class="btn btn-primary btn-lg" data-field="learn-link"></a>
-        <button type="button" class="btn btn-link cs-link-muted" data-field="cancel-button">Hủy đăng ký</button>
-    </div>
-</template>
-
-<template id="course-actions-manage-template">
-    <div class="d-grid gap-2">
-        <a class="btn btn-primary btn-lg" data-field="manage-link">Quản lý khóa học</a>
-        <a class="btn btn-outline-secondary" data-field="learn-link">Xem trang học</a>
-    </div>
-</template>
-
-<template id="course-actions-not-student-template">
-    <p class="cs-small mb-0">Chỉ tài khoản học viên mới đăng ký được khóa học.</p>
-</template>
 
 <div class="modal fade" id="previewDialog" tabindex="-1" aria-labelledby="previewDialogTitle" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 class="modal-title h3" id="previewDialogTitle" data-field="title">Xem thử</h2>
+                <h2 class="modal-title h3" id="previewDialogTitle">Xem thử</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             <div class="modal-body p-0">
                 <div class="cs-video-frame">
-                    <video controls preload="metadata" data-field="video"></video>
+                    <video controls preload="metadata" id="previewVideo"></video>
                 </div>
             </div>
         </div>

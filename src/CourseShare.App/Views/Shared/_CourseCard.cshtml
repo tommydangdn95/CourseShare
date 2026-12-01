@@ -1,0 +1,20 @@
+@model CourseShare.Service.Dtos.Courses.CourseCard
+
+<a class="cs-course-card" href="/courses/@Model.Slug">
+    <div class="cs-course-thumb">
+        @if (Model.ThumbnailUrl is not null)
+        {
+            <img src="@Model.ThumbnailUrl" alt="" loading="lazy" />
+        }
+        else
+        {
+            <div class="cs-course-thumb-placeholder" aria-hidden="true"><i class="bi bi-play-btn"></i></div>
+        }
+    </div>
+    <div class="cs-course-body">
+        <span class="cs-label">@Model.CategoryName</span>
+        <h3 class="cs-course-title">@Model.Title</h3>
+        <span class="cs-small">@Model.InstructorName</span>
+        <span class="cs-course-meta">@DisplayFormat.CourseMeta(Model)</span>
+    </div>
+</a>

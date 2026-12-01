@@ -1,81 +1,54 @@
-(function (CourseShare) {
-  'use strict';
-
-  const CATEGORIES_URL = '/api/admin/categories';
+$(function () {
+  const CATEGORIES_API_URL = '/api/admin/categories';
+  const TABLE_FRAGMENT_URL = '/fragments/admin/categories';
   const SEARCH_DEBOUNCE_MILLISECONDS = 300;
 
-  const templates = CourseShare.templates;
-  const format = CourseShare.format;
-
-  const rowsContainer = document.getElementById('categoryRows');
-  const summary = document.getElementById('categorySummary');
-  const searchInput = document.getElementById('categorySearch');
-  const filterForm = document.getElementById('categoryFilters');
-  const createButton = document.getElementById('createCategoryButton');
-  const dialogElement = document.getElementById('categoryDialog');
-  const dialogTitle = document.getElementById('categoryDialogTitle');
-  const categoryForm = document.getElementById('categoryForm');
-  const dialog = bootstrap.Modal.getOrCreateInstance(dialogElement);
+  const $tableContainer = $('#categoryTable');
+  const $searchInput = $('#categorySearch');
+  const $dialogElement = $('#categoryDialog');
+  const $categoryForm = $('#categoryForm');
+  const categoryDialog = bootstrap.Modal.getOrCreateInstance($dialogElement[0]);
 
   let editingCategoryId = null;
 
-  function renderRow(category) {
-    const row = templates.clone('category-row-template');
-    templates.setText(row, 'display-order', category.displayOrder);
-    templates.setText(row, 'name', category.name);
-    templates.setText(row, 'description', category.description);
-    templates.setText(row, 'slug', category.slug);
-    templates.setText(row, 'course-count', format.number(category.courseCount));
-    templates.setText(row, 'published-count', category.publishedCourseCount + ' đang xuất bản');
-    templates.find(row, 'edit-button').addEventListener('click', () => openDialog(category));
-    templates.find(row, 'delete-button').addEventListener('click', () => deleteCategory(category));
-    return row;
+  function loadCategories() {
+    return loadFragment($tableContainer, TABLE_FRAGMENT_URL, { q: $searchInput.val().trim() });
   }
 
-  function renderEmptyRow() {
-    const row = templates.clone('empty-row-template');
-    templates.setText(row, 'message', 'Không có danh mục nào phù hợp.');
-    return row;
+  function fillCategoryForm(category) {
+    $categoryForm.find('[name="name"]').val(category ? category.name : '');
+    $categoryForm.find('[name="description"]').val(category ? category.description || '' : '');
+    $categoryForm.find('[name="displayOrder"]').val(category ? category.displayOrder : 0);
   }
 
-  async function loadCategories() {
-    rowsContainer.setAttribute('aria-busy', 'true');
-    try {
-      const response = await CourseShare.api.get(CATEGORIES_URL, { q: searchInput.value.trim() });
-      const categories = response.data;
-      summary.textContent = categories.length + ' danh mục';
-      rowsContainer.replaceChildren(...(categories.length > 0 ? categories.map(renderRow) : [renderEmptyRow()]));
-      rowsContainer.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => new bootstrap.Tooltip(element));
-    } finally {
-      rowsContainer.setAttribute('aria-busy', 'false');
-    }
-  }
-
-  function openDialog(category) {
+  function openCategoryDialog(category) {
     editingCategoryId = category ? category.id : null;
-    dialogTitle.textContent = category ? 'Sửa danh mục' : 'Thêm danh mục';
-    CourseShare.formFeedback.clearErrors(categoryForm);
-    categoryForm.elements.namedItem('name').value = category ? category.name : '';
-    categoryForm.elements.namedItem('description').value = category ? category.description || '' : '';
-    categoryForm.elements.namedItem('displayOrder').value = category ? category.displayOrder : 0;
-    dialog.show();
+    $('#categoryDialogTitle').text(category ? 'Sửa danh mục' : 'Thêm danh mục');
+    clearFormErrors($categoryForm);
+    fillCategoryForm(category);
+    categoryDialog.show();
+  }
+
+  async function editCategory($button) {
+    const response = await ajaxGet(CATEGORIES_API_URL + '/' + $button.data('categoryId'));
+    openCategoryDialog(response.data);
   }
 
   async function saveCategory(formValues) {
     const values = { ...formValues, displayOrder: formValues.displayOrder ?? 0 };
     const response = editingCategoryId
-      ? await CourseShare.api.put(CATEGORIES_URL + '/' + editingCategoryId, values, { silent: true })
-      : await CourseShare.api.post(CATEGORIES_URL, values, { silent: true });
+      ? await ajaxPut(CATEGORIES_API_URL + '/' + editingCategoryId, values, { silent: true })
+      : await ajaxPost(CATEGORIES_API_URL, values, { silent: true });
 
-    dialog.hide();
-    CourseShare.toast.show(response.message, 'success');
+    categoryDialog.hide();
+    showToast(response.message, 'success');
     await loadCategories();
   }
 
-  async function deleteCategory(category) {
-    const isConfirmed = await CourseShare.confirmDialog.open({
+  async function deleteCategory($button) {
+    const isConfirmed = await openConfirmDialog({
       title: 'Xóa danh mục?',
-      message: 'Danh mục "' + category.name + '" sẽ bị xóa. Chỉ xóa được danh mục không còn khóa học nào.',
+      message: 'Danh mục "' + $button.attr('data-category-name') + '" sẽ bị xóa. Chỉ xóa được danh mục không còn khóa học nào.',
       confirmText: 'Xóa danh mục',
       isDangerous: true
     });
@@ -84,22 +57,24 @@
     }
 
     try {
-      const response = await CourseShare.api.delete(CATEGORIES_URL + '/' + category.id);
-      CourseShare.toast.show(response.message, 'success');
+      const response = await ajaxDelete(CATEGORIES_API_URL + '/' + $button.data('categoryId'));
+      showToast(response.message, 'success');
       await loadCategories();
     } catch {
       return;
     }
   }
 
-  dialogElement.addEventListener('shown.bs.modal', () => categoryForm.elements.namedItem('name').focus());
-  createButton.addEventListener('click', () => openDialog(null));
-  filterForm.addEventListener('submit', (submitEvent) => {
+  onFragmentAction($tableContainer, 'edit-category', editCategory);
+  onFragmentAction($tableContainer, 'delete-category', deleteCategory);
+  $dialogElement.on('shown.bs.modal', () => $categoryForm.find('[name="name"]').trigger('focus'));
+  $('#createCategoryButton').on('click', () => openCategoryDialog(null));
+  $('#categoryFilters').on('submit', (submitEvent) => {
     submitEvent.preventDefault();
     loadCategories();
   });
-  searchInput.addEventListener('input', CourseShare.timing.debounce(loadCategories, SEARCH_DEBOUNCE_MILLISECONDS));
-  CourseShare.form.handle(categoryForm, saveCategory);
+  $searchInput.on('input', debounce(loadCategories, SEARCH_DEBOUNCE_MILLISECONDS));
+  handleFormSubmit($categoryForm, saveCategory);
 
   loadCategories();
-})(window.CourseShare);
+});

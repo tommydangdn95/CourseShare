@@ -2,86 +2,92 @@
     ViewData["Title"] = "Người dùng";
 }
 
-<div id="userManagement">
-    <div class="cs-page-head">
-        <div>
-            <h1>Người dùng</h1>
-            <p class="cs-muted mb-0" id="userSummary" aria-live="polite">Đang tải...</p>
-        </div>
-    </div>
-
-    <form class="cs-filter-bar" id="userFilters" role="search">
-        <div class="cs-filter-search">
-            <label for="userSearch" class="visually-hidden">Tìm theo tên hoặc email</label>
-            <i class="bi bi-search" aria-hidden="true"></i>
-            <input id="userSearch" name="q" type="search" class="form-control" placeholder="Tìm theo tên hoặc email" />
-        </div>
-        <div>
-            <label for="userRole" class="visually-hidden">Vai trò</label>
-            <select id="userRole" name="role" class="form-select">
-                <option value="">Mọi vai trò</option>
-                <option value="Student">Học viên</option>
-                <option value="Instructor">Giảng viên</option>
-                <option value="Admin">Admin</option>
-            </select>
-        </div>
-        <div>
-            <label for="userStatus" class="visually-hidden">Trạng thái</label>
-            <select id="userStatus" name="status" class="form-select">
-                <option value="0">Mọi trạng thái</option>
-                <option value="1">Đang hoạt động</option>
-                <option value="2">Bị khóa</option>
-            </select>
-        </div>
-    </form>
-
-    <div class="cs-table-wrap">
-        <table class="cs-table">
-            <thead>
-                <tr>
-                    <th scope="col">Người dùng</th>
-                    <th scope="col">Vai trò</th>
-                    <th scope="col">Trạng thái</th>
-                    <th scope="col">Ngày tạo</th>
-                    <th scope="col" class="cs-actions"><span class="visually-hidden">Thao tác</span></th>
-                </tr>
-            </thead>
-            <tbody id="userRows" aria-live="polite"></tbody>
-        </table>
-    </div>
-    <div id="userPagination" class="mt-3"></div>
+<div class="cs-page-head">
+    <h1>Người dùng</h1>
+    <button type="button" class="btn btn-primary" id="createUserButton"><i class="bi bi-person-plus" aria-hidden="true"></i> Thêm người dùng</button>
 </div>
 
-<template id="user-row-template">
-    <tr>
-        <td>
-            <div class="cs-table-user">
-                <img class="cs-avatar" data-field="avatar" alt="" hidden />
-                <span class="cs-avatar" data-field="initials" aria-hidden="true"></span>
+<form class="cs-filter-bar" id="userFilters" role="search">
+    <div class="cs-filter-search">
+        <label for="userSearch" class="visually-hidden">Tìm theo tên hoặc email</label>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="userSearch" name="q" type="search" class="form-control" placeholder="Tìm theo tên hoặc email" />
+    </div>
+    <div>
+        <label for="userRole" class="visually-hidden">Vai trò</label>
+        <select id="userRole" name="role" class="form-select">
+            <option value="">Mọi vai trò</option>
+            <option value="Student">Học viên</option>
+            <option value="Instructor">Giảng viên</option>
+            <option value="Admin">Admin</option>
+        </select>
+    </div>
+    <div>
+        <label for="userStatus" class="visually-hidden">Trạng thái</label>
+        <select id="userStatus" name="status" class="form-select">
+            <option value="0">Mọi trạng thái</option>
+            <option value="1">Đang hoạt động</option>
+            <option value="2">Bị khóa</option>
+        </select>
+    </div>
+</form>
+
+<div id="userTable" aria-live="polite" aria-busy="true">
+    <p class="cs-muted">Đang tải danh sách người dùng...</p>
+</div>
+
+<div class="modal fade" id="createUserDialog" tabindex="-1" aria-labelledby="createUserDialogTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="createUserForm" data-loading-message="Đang tạo tài khoản..." novalidate>
+            <div class="modal-header">
+                <h2 class="modal-title h3" id="createUserDialogTitle">Thêm người dùng</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                <div class="cs-form-alert" data-form-alert role="alert" hidden></div>
+                <div class="mb-3">
+                    <label for="fullName" class="form-label">Họ và tên</label>
+                    <input id="fullName" name="fullName" class="form-control" autocomplete="off" required maxlength="100" />
+                    <div class="invalid-feedback" data-error-for="fullName"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email</label>
+                    <input id="email" name="email" type="email" class="form-control" autocomplete="off" required maxlength="256" />
+                    <div class="invalid-feedback" data-error-for="email"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="role" class="form-label">Vai trò</label>
+                    <select id="role" name="role" class="form-select" required data-message-required="Vui lòng chọn vai trò.">
+                        <option value="Student">Học viên</option>
+                        <option value="Instructor">Giảng viên</option>
+                    </select>
+                    <div class="invalid-feedback" data-error-for="role"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Mật khẩu</label>
+                    <input id="password" name="password" type="password" class="form-control" autocomplete="new-password"
+                           required minlength="8" maxlength="100"
+                           pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+"
+                           data-message-pattern="Mật khẩu phải có chữ hoa, chữ thường và số."
+                           aria-describedby="passwordHelp" />
+                    <div id="passwordHelp" class="form-text">Tối thiểu 8 ký tự, có chữ hoa, chữ thường và số. Gửi mật khẩu này cho người dùng để họ đăng nhập và tự đổi.</div>
+                    <div class="invalid-feedback" data-error-for="password"></div>
+                </div>
                 <div>
-                    <div class="fw-semibold"><span data-field="name"></span> <span class="cs-small" data-field="you"></span></div>
-                    <div class="cs-small" data-field="email"></div>
+                    <label for="confirmPassword" class="form-label">Nhập lại mật khẩu</label>
+                    <input id="confirmPassword" name="confirmPassword" type="password" class="form-control" autocomplete="new-password"
+                           required data-message-required="Vui lòng nhập lại mật khẩu."
+                           data-match="password" data-message-match="Mật khẩu nhập lại không khớp." />
+                    <div class="invalid-feedback" data-error-for="confirmPassword"></div>
                 </div>
             </div>
-        </td>
-        <td>
-            <select class="form-select form-select-sm cs-role-select" data-field="role-select">
-                <option value="Student">Học viên</option>
-                <option value="Instructor">Giảng viên</option>
-            </select>
-            <span data-field="role-text" hidden></span>
-        </td>
-        <td><span class="cs-badge" data-field="status"></span></td>
-        <td class="cs-num cs-small" data-field="created-at"></td>
-        <td class="cs-actions">
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-field="lock-button"></button>
-        </td>
-    </tr>
-</template>
-
-<template id="empty-row-template">
-    <tr><td class="cs-table-empty" colspan="5" data-field="message"></td></tr>
-</template>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
+            </div>
+        </form>
+    </div>
+</div>
 
 @section Scripts {
     <script src="~/js/pages/admin/users.js" asp-append-version="true"></script>

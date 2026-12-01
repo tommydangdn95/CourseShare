@@ -16,21 +16,21 @@
             <h1>@Model.Title</h1>
             @if (isEditing)
             {
-                <p class="mb-0"><span class="cs-badge" data-field="status"></span></p>
+                <p class="mb-0"><span class="cs-badge" data-course-status></span></p>
             }
         </div>
         @if (isEditing)
         {
             <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-outline-secondary" data-field="view-link"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Xem trang khóa học</a>
-                <a class="btn btn-outline-secondary" href="@Model.AreaBasePath/courses/@Model.CourseId/lessons"><i class="bi bi-list-ol" aria-hidden="true"></i><span>Bài giảng (<span data-field="lesson-count">0</span>)</span></a>
-                <button type="button" class="btn btn-outline-secondary" id="statusButton"></button>
+                <a class="btn btn-outline-secondary" data-view-link><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Xem trang khóa học</a>
+                <a class="btn btn-outline-secondary" href="@Model.AreaBasePath/courses/@Model.CourseId/lessons"><i class="bi bi-list-ol" aria-hidden="true"></i><span>Bài giảng (<span data-lesson-count>0</span>)</span></a>
+                <button type="button" class="btn btn-outline-secondary" id="statusButton"><i class="bi bi-send" aria-hidden="true"></i><span data-status-action-label>Xuất bản</span></button>
                 <button type="button" class="btn btn-outline-secondary" id="deleteButton"><i class="bi bi-trash" aria-hidden="true"></i> Xóa</button>
             </div>
         }
     </div>
 
-    <form id="courseForm" class="cs-card cs-form-card" novalidate aria-busy="@isEditing.ToString().ToLowerInvariant()">
+    <form id="courseForm" class="cs-card cs-form-card" data-loading-message="Đang lưu khóa học..." novalidate aria-busy="@isEditing.ToString().ToLowerInvariant()">
         <div class="cs-form-alert" data-form-alert role="alert" hidden></div>
 
         <div class="row g-4">

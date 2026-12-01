@@ -1,149 +1,91 @@
-(function (CourseShare) {
-  'use strict';
+$(function () {
+  const LEARN_FRAGMENT_URL_PREFIX = '/fragments/learn/';
+  const COMPLETE_API_URL_PREFIX = '/api/learn/lessons/';
+  const LEARN_PAGE_URL_PREFIX = '/learn/';
+  const COMPLETED_LABEL = 'Đã học · Bỏ đánh dấu';
+  const NOT_COMPLETED_LABEL = 'Đánh dấu đã học';
 
-  const LEARN_URL_PREFIX = '/api/learn/';
-  const COMPLETE_URL_PREFIX = '/api/learn/lessons/';
-
-  const templates = CourseShare.templates;
-  const format = CourseShare.format;
-
-  const page = document.getElementById('learningPage');
-  const courseSlug = page.dataset.courseSlug;
-  const main = page.querySelector('main');
-  const lessonList = document.getElementById('lessonList');
-  const video = document.getElementById('lessonVideo');
-  const completeButton = document.getElementById('completeButton');
-
-  let learning = null;
-  let completedLessonIds = new Set();
+  const $contentContainer = $('#learningContent');
+  const courseSlug = $contentContainer.attr('data-course-slug');
 
   function lessonIdFromUrl() {
     const pathParts = window.location.pathname.split('/').filter(Boolean);
     const lastPart = pathParts[pathParts.length - 1];
-    return /^\d+$/.test(lastPart) ? Number(lastPart) : null;
+    return /^\d+$/.test(lastPart) ? lastPart : null;
   }
 
-  function lessonUrl(lessonId) {
-    return '/learn/' + encodeURIComponent(courseSlug) + '/' + lessonId;
+  function findCompleteButton() {
+    return $contentContainer.find('[data-action="toggle-complete"]');
   }
 
-  function isCurrentLessonCompleted() {
-    return completedLessonIds.has(learning.currentLesson.id);
+  function isLessonCompleted($button) {
+    return $button.attr('data-completed') === 'true';
+  }
+
+  function renderCompleteButton($button, isCompleted) {
+    $button
+      .attr('data-completed', String(isCompleted))
+      .toggleClass('btn-primary', !isCompleted)
+      .toggleClass('btn-outline-secondary', isCompleted);
+    $button.find('[data-complete-label]').text(isCompleted ? COMPLETED_LABEL : NOT_COMPLETED_LABEL);
   }
 
   function renderProgress(progress) {
-    completedLessonIds = new Set(progress.completedLessonIds);
-    templates.setVisible(page, 'progress', learning.canTrackProgress);
-    templates.find(page, 'progress-bar').style.width = progress.progressPercent + '%';
-    templates.setAttribute(page, 'progress-track', 'aria-valuenow', progress.progressPercent);
-    templates.setText(page, 'progress-text', progress.completedLessonCount + '/' + progress.lessonCount + ' bài');
-  }
+    $contentContainer.find('[data-progress-bar]').css('width', progress.progressPercent + '%');
+    $contentContainer.find('[data-progress-track]').attr('aria-valuenow', String(progress.progressPercent));
+    $contentContainer.find('[data-progress-text]').text(progress.completedLessonCount + '/' + progress.lessonCount + ' bài');
 
-  function renderLessonList() {
-    const items = learning.lessons.map((lesson) => {
-      const item = templates.clone('learning-lesson-template');
-      const link = templates.find(item, 'link');
-      const isCurrent = lesson.id === learning.currentLesson.id;
-      const isCompleted = completedLessonIds.has(lesson.id);
-
-      link.href = lessonUrl(lesson.id);
-      link.classList.toggle('is-current', isCurrent);
-      link.classList.toggle('is-completed', isCompleted);
-      if (isCurrent) {
-        link.setAttribute('aria-current', 'page');
-      }
-      templates.setText(item, 'title', lesson.orderIndex + '. ' + lesson.title);
-      templates.setText(item, 'duration', format.clock(lesson.durationSeconds));
-      templates.setText(item, 'status', isCompleted ? '✓' : '');
-      templates.setAttribute(item, 'link', 'aria-label', lesson.title + (isCompleted ? ' (đã học)' : ''));
-      return item;
+    const completedLessonIds = new Set(progress.completedLessonIds.map(String));
+    $contentContainer.find('.cs-learn-lesson[data-lesson-id]').each((index, lessonLink) => {
+      const $lessonLink = $(lessonLink);
+      $lessonLink.toggleClass('is-completed', completedLessonIds.has($lessonLink.attr('data-lesson-id')));
     });
-
-    lessonList.replaceChildren(...items);
   }
 
-  function renderPagerLink(fieldName, lessonId) {
-    const link = templates.find(page, fieldName);
-    const hasLesson = lessonId !== null && lessonId !== undefined;
-    link.classList.toggle('disabled', !hasLesson);
-    link.setAttribute('aria-disabled', String(!hasLesson));
-    if (hasLesson) {
-      link.href = lessonUrl(lessonId);
-    } else {
-      link.removeAttribute('href');
-    }
-  }
-
-  function renderCompleteButton() {
-    completeButton.hidden = !learning.canTrackProgress;
-    const isCompleted = isCurrentLessonCompleted();
-    completeButton.className = 'btn ' + (isCompleted ? 'btn-outline-secondary' : 'btn-primary');
-    completeButton.replaceChildren();
-
-    const icon = document.createElement('i');
-    icon.className = 'bi ' + (isCompleted ? 'bi-check-circle-fill' : 'bi-check-circle');
-    icon.setAttribute('aria-hidden', 'true');
-    completeButton.append(icon, document.createTextNode(isCompleted ? ' Đã học · Bỏ đánh dấu' : ' Đánh dấu đã học'));
-  }
-
-  function renderLesson() {
-    const lesson = learning.currentLesson;
-    document.title = lesson.title + ' · ' + learning.course.title + ' · CourseShare';
-    templates.setText(page, 'course-title', learning.course.title);
-    templates.setText(page, 'lesson-title', lesson.title);
-    templates.setText(page, 'lesson-meta', 'Thời lượng ' + format.clock(lesson.durationSeconds));
-    templates.setText(page, 'lesson-content', lesson.content || '');
-    video.src = lesson.videoUrl;
-    renderPagerLink('previous-link', learning.previousLessonId);
-    renderPagerLink('next-link', learning.nextLessonId);
-  }
-
-  function renderAll() {
-    renderProgress(learning.progress);
-    renderLesson();
-    renderLessonList();
-    renderCompleteButton();
-  }
-
-  async function setCompletion(isCompleted, isAutomatic) {
-    const url = COMPLETE_URL_PREFIX + learning.currentLesson.id + '/complete';
-    completeButton.disabled = true;
+  async function setCompletion($button, isCompleted, isAutomatic) {
+    const url = COMPLETE_API_URL_PREFIX + $button.attr('data-lesson-id') + '/complete';
+    $button.prop('disabled', true);
     try {
-      const response = isCompleted ? await CourseShare.api.post(url) : await CourseShare.api.delete(url);
+      const response = isCompleted ? await ajaxPost(url) : await ajaxDelete(url);
       renderProgress(response.data);
-      renderLessonList();
-      renderCompleteButton();
+      renderCompleteButton($button, isCompleted);
       if (!isAutomatic) {
-        CourseShare.toast.show(response.message, 'success');
+        showToast(response.message, 'success');
       }
     } finally {
-      completeButton.disabled = false;
+      $button.prop('disabled', false);
     }
   }
 
-  function handleVideoEnded() {
-    if (learning.canTrackProgress && !isCurrentLessonCompleted()) {
-      setCompletion(true, true);
-    }
-  }
-
-  async function loadLearningPage() {
-    const lessonId = lessonIdFromUrl();
-    const url = LEARN_URL_PREFIX + encodeURIComponent(courseSlug) + (lessonId ? '/' + lessonId : '');
-
-    try {
-      const response = await CourseShare.api.get(url);
-      learning = response.data;
-      renderAll();
-      if (!lessonId) {
-        window.history.replaceState(null, '', lessonUrl(learning.currentLesson.id));
+  function completeWhenVideoEnds() {
+    $contentContainer.find('[data-lesson-video]').on('ended', () => {
+      const $button = findCompleteButton();
+      if ($button.length > 0 && !isLessonCompleted($button)) {
+        setCompletion($button, true, true);
       }
-    } finally {
-      main.setAttribute('aria-busy', 'false');
+    });
+  }
+
+  function syncPageWithLesson(requestedLessonId) {
+    const $layout = $contentContainer.find('[data-current-lesson-id]');
+    document.title = $layout.attr('data-lesson-title') + ' · ' + $layout.attr('data-course-title') + ' · CourseShare';
+
+    if (!requestedLessonId) {
+      const lessonUrl = LEARN_PAGE_URL_PREFIX + encodeURIComponent(courseSlug) + '/' + $layout.attr('data-current-lesson-id');
+      window.history.replaceState(null, '', lessonUrl);
     }
   }
 
-  completeButton.addEventListener('click', () => setCompletion(!isCurrentLessonCompleted(), false));
-  video.addEventListener('ended', handleVideoEnded);
-  loadLearningPage();
-})(window.CourseShare);
+  async function loadLesson() {
+    const requestedLessonId = lessonIdFromUrl();
+    const fragmentUrl = LEARN_FRAGMENT_URL_PREFIX + encodeURIComponent(courseSlug) + (requestedLessonId ? '/' + requestedLessonId : '');
+
+    await loadFragment($contentContainer, fragmentUrl);
+    syncPageWithLesson(requestedLessonId);
+    completeWhenVideoEnds();
+  }
+
+  onFragmentAction($contentContainer, 'toggle-complete', ($button) => setCompletion($button, !isLessonCompleted($button), false));
+
+  loadLesson();
+});

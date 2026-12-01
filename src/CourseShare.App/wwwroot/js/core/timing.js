@@ -1,18 +1,8 @@
-window.CourseShare = window.CourseShare || {};
+function debounce(callback, delayMilliseconds) {
+  let timerId = null;
 
-(function (CourseShare) {
-  'use strict';
-
-  function debounce(callback, delayMilliseconds) {
-    let timerId = null;
-
-    return function (...callbackArguments) {
-      window.clearTimeout(timerId);
-      timerId = window.setTimeout(() => callback.apply(this, callbackArguments), delayMilliseconds);
-    };
-  }
-
-  CourseShare.timing = {
-    debounce
+  return (...callbackArguments) => {
+    window.clearTimeout(timerId);
+    timerId = window.setTimeout(() => callback(...callbackArguments), delayMilliseconds);
   };
-})(window.CourseShare);
+}

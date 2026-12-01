@@ -21,10 +21,6 @@ public sealed class ManageCoursesApiController : ApiControllerBase
         _lessonService = lessonService;
     }
 
-    [HttpGet("courses")]
-    public async Task<IActionResult> GetCourses([FromQuery] ManagedCourseSearchRequest request, CancellationToken cancellationToken) =>
-        SuccessResponse(await _courseService.GetCoursesAsync(request.ToQuery(), cancellationToken));
-
     [HttpGet("courses/{courseId:int}")]
     public async Task<IActionResult> GetCourse(int courseId, CancellationToken cancellationToken) =>
         (await _courseService.GetCourseAsync(courseId, cancellationToken)).ToApiResult();
@@ -52,10 +48,6 @@ public sealed class ManageCoursesApiController : ApiControllerBase
     [Authorize(Roles = Roles.Admin)]
     public async Task<IActionResult> GetInstructors(CancellationToken cancellationToken) =>
         SuccessResponse(await _courseService.GetInstructorOptionsAsync(cancellationToken));
-
-    [HttpGet("courses/{courseId:int}/lessons")]
-    public async Task<IActionResult> GetLessons(int courseId, CancellationToken cancellationToken) =>
-        (await _lessonService.GetLessonsAsync(courseId, cancellationToken)).ToApiResult();
 
     [HttpPost("courses/{courseId:int}/lessons")]
     [RequestSizeLimit(UploadLimits.VideoRequestBytes)]

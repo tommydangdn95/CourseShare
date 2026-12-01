@@ -1,37 +1,35 @@
-(function (CourseShare) {
-  'use strict';
-
-  const COURSES_URL = '/api/courses';
-  const CATEGORIES_URL = '/api/categories';
+$(function () {
+  const RESULTS_FRAGMENT_URL = '/fragments/courses';
+  const CATEGORIES_API_URL = '/api/categories';
   const SEARCH_DEBOUNCE_MILLISECONDS = 300;
-  const SKELETON_CARD_COUNT = 8;
   const FILTER_NAMES = ['q', 'categoryId', 'level', 'sort'];
 
-  const filterForm = document.getElementById('courseFilters');
-  const keywordInput = document.getElementById('filterKeyword');
-  const categorySelect = document.getElementById('filterCategory');
-  const grid = document.getElementById('courseGrid');
-  const paginationContainer = document.getElementById('coursePagination');
-  const resultSummary = document.getElementById('resultSummary');
+  const $filterForm = $('#courseFilters');
+  const $categorySelect = $('#filterCategory');
+  const $resultsContainer = $('#courseResults');
+  const $skeleton = $('#courseResultsSkeleton');
 
   let currentPage = 1;
   let activeRequest = null;
 
-  function readFiltersFromUrl() {
-    const parameters = new URLSearchParams(window.location.search);
-    FILTER_NAMES.forEach((name) => {
-      const field = filterForm.elements.namedItem(name);
-      if (field && parameters.has(name)) {
-        field.value = parameters.get(name);
-      }
-    });
-    currentPage = Math.max(1, Number(parameters.get('page')) || 1);
+  function filterField(name) {
+    return $filterForm.find('[name="' + name + '"]');
   }
 
-  function readFilters() {
+  function readFiltersFromUrl() {
+    FILTER_NAMES.forEach((name) => {
+      const value = getQueryParameter(name);
+      if (value !== null) {
+        filterField(name).val(value);
+      }
+    });
+    currentPage = Math.max(1, Number(getQueryParameter('page')) || 1);
+  }
+
+  function readCourseFilters() {
     const filters = {};
     FILTER_NAMES.forEach((name) => {
-      const value = filterForm.elements.namedItem(name).value.trim();
+      const value = (filterField(name).val() || '').trim();
       if (value !== '') {
         filters[name] = value;
       }
@@ -48,18 +46,13 @@
     window.history.replaceState(null, '', window.location.pathname + (queryString ? '?' + queryString : ''));
   }
 
-  function renderSummary(pagedResult, filters) {
-    if (pagedResult.totalCount === 0) {
-      resultSummary.textContent = 'Không có khóa học phù hợp.';
-      return;
-    }
-
-    const keywordText = filters.q ? ' cho "' + filters.q + '"' : '';
-    resultSummary.textContent = CourseShare.format.number(pagedResult.totalCount) + ' khóa học' + keywordText;
+  function showSkeleton(isVisible) {
+    $skeleton.prop('hidden', !isVisible);
+    $resultsContainer.prop('hidden', isVisible);
   }
 
   async function loadCourses() {
-    const filters = readFilters();
+    const filters = readCourseFilters();
     updateUrl(filters);
 
     if (activeRequest) {
@@ -67,32 +60,16 @@
     }
     activeRequest = new AbortController();
 
-    CourseShare.courseCard.renderSkeleton(grid, SKELETON_CARD_COUNT);
+    showSkeleton(true);
     try {
-      const response = await CourseShare.api.get(COURSES_URL, { ...filters, page: currentPage }, { signal: activeRequest.signal });
-      const pagedResult = response.data;
-
-      renderSummary(pagedResult, filters);
-      CourseShare.courseCard.renderGrid(grid, pagedResult.items, {
-        message: 'Không tìm thấy khóa học nào. Thử bỏ bớt bộ lọc hoặc dùng từ khóa khác.',
-        actionText: 'Xem tất cả khóa học',
-        actionUrl: '/courses'
-      });
-      CourseShare.pagination.render(paginationContainer, pagedResult, goToPage);
-      CourseShare.courseCard.finishLoading(grid);
+      await loadFragment($resultsContainer, RESULTS_FRAGMENT_URL, { ...filters, page: currentPage },
+        { signal: activeRequest.signal });
+      showSkeleton(false);
     } catch (error) {
-      if (!CourseShare.isAbortError(error)) {
-        grid.replaceChildren();
-        CourseShare.courseCard.finishLoading(grid);
-        resultSummary.textContent = 'Không tải được danh sách khóa học.';
+      if (!isAbortError(error)) {
+        showSkeleton(false);
       }
     }
-  }
-
-  function goToPage(page) {
-    currentPage = page;
-    loadCourses();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function reloadFromFirstPage() {
@@ -102,32 +79,34 @@
 
   async function loadCategoryOptions() {
     try {
-      const response = await CourseShare.api.get(CATEGORIES_URL, null, { silent: true });
-      const selectedCategoryId = new URLSearchParams(window.location.search).get('categoryId');
-
+      const response = await ajaxGet(CATEGORIES_API_URL, null, { silent: true });
       response.data.forEach((category) => {
-        const option = new Option(category.name, String(category.id));
-        option.selected = String(category.id) === selectedCategoryId;
-        categorySelect.add(option);
+        $categorySelect.append($('<option>', { value: String(category.id) }).text(category.name));
       });
     } catch {
-      categorySelect.disabled = true;
+      $categorySelect.prop('disabled', true);
     }
   }
 
-  filterForm.addEventListener('submit', (submitEvent) => {
+  onFragmentAction($resultsContainer, 'go-to-page', ($button) => {
+    currentPage = Number($button.data('page'));
+    loadCourses();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  $filterForm.on('submit', (submitEvent) => {
     submitEvent.preventDefault();
     reloadFromFirstPage();
   });
-  keywordInput.addEventListener('input', CourseShare.timing.debounce(reloadFromFirstPage, SEARCH_DEBOUNCE_MILLISECONDS));
-  filterForm.querySelectorAll('select').forEach((select) => select.addEventListener('change', reloadFromFirstPage));
+  $('#filterKeyword').on('input', debounce(reloadFromFirstPage, SEARCH_DEBOUNCE_MILLISECONDS));
+  $filterForm.find('select').on('change', reloadFromFirstPage);
 
-  async function initialize() {
-    CourseShare.courseCard.renderSkeleton(grid, SKELETON_CARD_COUNT);
+  async function initializeCourseList() {
+    showSkeleton(true);
     await loadCategoryOptions();
     readFiltersFromUrl();
     await loadCourses();
   }
 
-  initialize();
-})(window.CourseShare);
+  initializeCourseList();
+});

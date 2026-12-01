@@ -1,40 +1,22 @@
-window.CourseShare = window.CourseShare || {};
+const LOGOUT_API_URL = '/api/account/logout';
+const HOME_PAGE_URL = '/';
 
-(function (CourseShare) {
-  'use strict';
-
-  const LOGOUT_URL = '/api/account/logout';
-  const HOME_URL = '/';
-
-  async function logout(button) {
-    button.disabled = true;
-    try {
-      const response = await CourseShare.api.post(LOGOUT_URL);
-      window.location.assign(response.data.redirectUrl || HOME_URL);
-    } catch {
-      button.disabled = false;
-    }
+async function logout($button) {
+  $button.prop('disabled', true);
+  try {
+    const response = await ajaxPost(LOGOUT_API_URL);
+    window.location.assign(response.data.redirectUrl || HOME_PAGE_URL);
+  } catch {
+    $button.prop('disabled', false);
   }
+}
 
-  function initializeTooltips() {
-    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => new bootstrap.Tooltip(element));
-  }
+$(function () {
+  showPendingToasts();
+  initializeTooltips($(document));
 
-  function initializeLogoutButtons() {
-    document.addEventListener('click', (clickEvent) => {
-      const logoutButton = clickEvent.target.closest('[data-action="logout"]');
-      if (!logoutButton) {
-        return;
-      }
-
-      clickEvent.preventDefault();
-      logout(logoutButton);
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    CourseShare.toast.showPending();
-    initializeTooltips();
-    initializeLogoutButtons();
+  $(document).on('click', '[data-action="logout"]', (clickEvent) => {
+    clickEvent.preventDefault();
+    logout($(clickEvent.currentTarget));
   });
-})(window.CourseShare);
+});

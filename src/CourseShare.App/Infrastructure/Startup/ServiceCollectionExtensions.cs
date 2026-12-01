@@ -13,6 +13,7 @@ using CourseShare.Service.Interfaces;
 using CourseShare.Service.Options;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -26,6 +27,7 @@ public static class ServiceCollectionExtensions
     private const string AntiforgeryHeaderName = "RequestVerificationToken";
     private const string AuthenticationCookieName = ".CourseShare.Auth";
     private const string SessionCookieName = ".CourseShare.Session";
+    private const string DataProtectionApplicationName = "CourseShare";
 
     public static IServiceCollection AddPersistence(this IServiceCollection services, IConfiguration configuration) =>
         services.AddDbContext<AppDbContext>(options =>
@@ -33,6 +35,8 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddIdentityWithCookies(this IServiceCollection services)
     {
+        services.AddDataProtection().SetApplicationName(DataProtectionApplicationName);
+
         services
             .AddIdentity<ApplicationUser, IdentityRole>(ConfigureIdentity)
             .AddEntityFrameworkStores<AppDbContext>()

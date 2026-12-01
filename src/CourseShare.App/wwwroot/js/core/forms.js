@@ -1,61 +1,53 @@
-window.CourseShare = window.CourseShare || {};
+const NAVIGATION_STARTED = Symbol('navigation-started');
 
-(function (CourseShare) {
-  'use strict';
+function navigateTo(url) {
+  window.location.assign(url);
+  return NAVIGATION_STARTED;
+}
 
-  const formFeedback = CourseShare.formFeedback;
+function hasFieldErrors(fieldErrors) {
+  return Object.keys(fieldErrors).length > 0;
+}
 
-  function clearErrorWhenFieldChanges(form) {
-    form.addEventListener('input', (inputEvent) => {
-      const field = inputEvent.target;
-      if (field && field.name) {
-        formFeedback.clearFieldError(form, field);
-      }
-    });
+async function submitForm($form, submitHandler, settings) {
+  clearFormErrors($form);
+
+  const clientErrors = settings.validate === false ? {} : validateForm($form);
+  if (hasFieldErrors(clientErrors)) {
+    showFormErrors($form, clientErrors);
+    return;
   }
 
-  function hasErrors(fieldErrors) {
-    return Object.keys(fieldErrors).length > 0;
-  }
-
-  async function submit(form, submitHandler, settings) {
-    formFeedback.clearErrors(form);
-
-    const clientErrors = settings.validate === false ? {} : CourseShare.formValidation.validate(form);
-    if (hasErrors(clientErrors)) {
-      formFeedback.showErrors(form, clientErrors);
-      return;
+  setFormBusy($form, true);
+  showLoadingDialog($form.attr('data-loading-message'));
+  let outcome = null;
+  try {
+    outcome = await submitHandler(serializeForm($form), $form);
+  } catch (error) {
+    if (!isAbortError(error)) {
+      showFormErrors($form, error && error.fieldErrors, error && error.message);
     }
-
-    formFeedback.setBusy(form, true);
-    try {
-      await submitHandler(CourseShare.formData.serialize(form), form);
-    } catch (error) {
-      if (!CourseShare.isAbortError(error)) {
-        formFeedback.showErrors(form, error && error.fieldErrors, error && error.message);
-      }
-    } finally {
-      formFeedback.setBusy(form, false);
+  } finally {
+    if (outcome !== NAVIGATION_STARTED) {
+      hideLoadingDialog();
+      setFormBusy($form, false);
     }
   }
+}
 
-  function handle(form, submitHandler, options) {
-    if (!form) {
-      return;
-    }
-
-    const settings = options || {};
-    clearErrorWhenFieldChanges(form);
-
-    form.addEventListener('submit', (submitEvent) => {
-      submitEvent.preventDefault();
-      if (!formFeedback.isBusy(form)) {
-        submit(form, submitHandler, settings);
-      }
-    });
+function handleFormSubmit($form, submitHandler, options) {
+  if ($form.length === 0) {
+    return;
   }
 
-  CourseShare.form = {
-    handle
-  };
-})(window.CourseShare);
+  const settings = options || {};
+
+  $form.on('input', '[name]', (inputEvent) => clearFieldError($form, inputEvent.currentTarget));
+
+  $form.on('submit', (submitEvent) => {
+    submitEvent.preventDefault();
+    if (!isFormBusy($form)) {
+      submitForm($form, submitHandler, settings);
+    }
+  });
+}

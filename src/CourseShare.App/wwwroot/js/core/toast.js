@@ -1,107 +1,75 @@
-window.CourseShare = window.CourseShare || {};
+const TOAST_AUTO_HIDE_MILLISECONDS = 4000;
+const PENDING_TOAST_STORAGE_KEY = 'courseshare:pending-toast';
+const TOAST_ICON_CLASS_BY_TYPE = {
+  success: 'bi-check-circle',
+  error: 'bi-exclamation-circle',
+  info: 'bi-info-circle'
+};
 
-(function (CourseShare) {
-  'use strict';
+function resolveToastType(type) {
+  return TOAST_ICON_CLASS_BY_TYPE[type] ? type : 'info';
+}
 
-  const AUTO_HIDE_DELAY_MILLISECONDS = 4000;
-  const PENDING_TOAST_STORAGE_KEY = 'courseshare:pending-toast';
-  const ICON_CLASS_BY_TYPE = {
-    success: 'bi-check-circle',
-    error: 'bi-exclamation-circle',
-    info: 'bi-info-circle'
-  };
+function createToastElement(message, toastType) {
+  const $icon = $('<i>', { class: 'bi ' + TOAST_ICON_CLASS_BY_TYPE[toastType], 'aria-hidden': 'true' });
+  const $text = $('<span>', { class: 'flex-grow-1' }).text(message);
+  const $closeButton = $('<button>', {
+    type: 'button',
+    class: 'btn-close btn-close-white',
+    'data-bs-dismiss': 'toast',
+    'aria-label': 'Đóng'
+  });
+  const $body = $('<div>', { class: 'toast-body' }).append($icon, $text, $closeButton);
 
-  function resolveType(type) {
-    return ICON_CLASS_BY_TYPE[type] ? type : 'info';
+  return $('<div>', {
+    class: 'toast cs-toast cs-toast-' + toastType,
+    role: toastType === 'error' ? 'alert' : 'status'
+  }).append($body);
+}
+
+function showToast(message, type) {
+  const $container = $('#toast-root');
+  if ($container.length === 0 || !message) {
+    return;
   }
 
-  function createIcon(type) {
-    const icon = document.createElement('i');
-    icon.className = 'bi ' + ICON_CLASS_BY_TYPE[type];
-    icon.setAttribute('aria-hidden', 'true');
-    return icon;
+  const $toast = createToastElement(message, resolveToastType(type));
+  $container.append($toast);
+  $toast.on('hidden.bs.toast', () => $toast.remove());
+  bootstrap.Toast.getOrCreateInstance($toast[0], { delay: TOAST_AUTO_HIDE_MILLISECONDS, autohide: true }).show();
+}
+
+function showToastOnNextPage(message, type) {
+  try {
+    sessionStorage.setItem(PENDING_TOAST_STORAGE_KEY, JSON.stringify({ message, type: type || 'success' }));
+  } catch {
+    return;
   }
+}
 
-  function createMessageText(message) {
-    const text = document.createElement('span');
-    text.className = 'flex-grow-1';
-    text.textContent = message;
-    return text;
+function showServerToast() {
+  const serverMessage = $('#toast-root').attr('data-initial-toast');
+  if (serverMessage) {
+    showToast(serverMessage, 'success');
   }
+}
 
-  function createCloseButton() {
-    const closeButton = document.createElement('button');
-    closeButton.type = 'button';
-    closeButton.className = 'btn-close btn-close-white';
-    closeButton.setAttribute('data-bs-dismiss', 'toast');
-    closeButton.setAttribute('aria-label', 'Đóng');
-    return closeButton;
-  }
-
-  function createToastElement(message, type) {
-    const toastElement = document.createElement('div');
-    toastElement.className = 'toast cs-toast cs-toast-' + type;
-    toastElement.setAttribute('role', type === 'error' ? 'alert' : 'status');
-
-    const body = document.createElement('div');
-    body.className = 'toast-body';
-    body.append(createIcon(type), createMessageText(message), createCloseButton());
-
-    toastElement.appendChild(body);
-    return toastElement;
-  }
-
-  function showToast(message, type) {
-    const container = document.getElementById('toast-root');
-    if (!container || !message) {
+function showStoredToast() {
+  try {
+    const storedToast = sessionStorage.getItem(PENDING_TOAST_STORAGE_KEY);
+    if (!storedToast) {
       return;
     }
 
-    const toastElement = createToastElement(message, resolveType(type));
-    container.appendChild(toastElement);
-    toastElement.addEventListener('hidden.bs.toast', () => toastElement.remove());
-    new bootstrap.Toast(toastElement, { delay: AUTO_HIDE_DELAY_MILLISECONDS, autohide: true }).show();
+    sessionStorage.removeItem(PENDING_TOAST_STORAGE_KEY);
+    const { message, type } = JSON.parse(storedToast);
+    showToast(message, type);
+  } catch {
+    sessionStorage.removeItem(PENDING_TOAST_STORAGE_KEY);
   }
+}
 
-  function showOnNextPage(message, type) {
-    try {
-      sessionStorage.setItem(PENDING_TOAST_STORAGE_KEY, JSON.stringify({ message, type: type || 'success' }));
-    } catch {
-      return;
-    }
-  }
-
-  function showServerToast() {
-    const container = document.getElementById('toast-root');
-    const serverMessage = container && container.getAttribute('data-initial-toast');
-    if (serverMessage) {
-      showToast(serverMessage, 'success');
-    }
-  }
-
-  function showStoredToast() {
-    try {
-      const storedToast = sessionStorage.getItem(PENDING_TOAST_STORAGE_KEY);
-      if (!storedToast) {
-        return;
-      }
-
-      sessionStorage.removeItem(PENDING_TOAST_STORAGE_KEY);
-      const { message, type } = JSON.parse(storedToast);
-      showToast(message, type);
-    } catch {
-      sessionStorage.removeItem(PENDING_TOAST_STORAGE_KEY);
-    }
-  }
-
-  function showPending() {
-    showServerToast();
-    showStoredToast();
-  }
-
-  CourseShare.toast = {
-    show: showToast,
-    showOnNextPage,
-    showPending
-  };
-})(window.CourseShare);
+function showPendingToasts() {
+  showServerToast();
+  showStoredToast();
+}

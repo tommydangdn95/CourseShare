@@ -1,6 +1,7 @@
 using CourseShare.Domain.Data;
 using CourseShare.Domain.Entities;
 using CourseShare.Domain.Enums;
+using CourseShare.Service.Caching;
 using CourseShare.Service.Common;
 using CourseShare.Service.Dtos.Enrollments;
 using CourseShare.Service.Interfaces;
@@ -15,12 +16,15 @@ public sealed class EnrollmentService : IEnrollmentService
     private readonly AppDbContext _dbContext;
     private readonly ICurrentUser _currentUser;
     private readonly TimeProvider _timeProvider;
+    private readonly ICatalogCache _catalogCache;
 
-    public EnrollmentService(AppDbContext dbContext, ICurrentUser currentUser, TimeProvider timeProvider)
+    public EnrollmentService(AppDbContext dbContext, ICurrentUser currentUser, TimeProvider timeProvider,
+        ICatalogCache catalogCache)
     {
         _dbContext = dbContext;
         _currentUser = currentUser;
         _timeProvider = timeProvider;
+        _catalogCache = catalogCache;
     }
 
     public async Task<Result<EnrollmentOutcome>> EnrollAsync(int courseId, CancellationToken cancellationToken)
@@ -59,6 +63,7 @@ public sealed class EnrollmentService : IEnrollmentService
             return Result<EnrollmentOutcome>.Success(new EnrollmentOutcome(currentCount), "Bạn đã đăng ký khóa học này.");
         }
 
+        _catalogCache.InvalidateCourse(course.Id, course.Slug);
         return Result<EnrollmentOutcome>.Success(new EnrollmentOutcome(course.EnrollmentCount), "Đã đăng ký khóa học.");
     }
 
@@ -91,6 +96,7 @@ public sealed class EnrollmentService : IEnrollmentService
         course.EnrollmentCount = Math.Max(0, course.EnrollmentCount - 1);
         await _dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        _catalogCache.InvalidateCourse(course.Id, course.Slug);
 
         return Result<EnrollmentOutcome>.Success(new EnrollmentOutcome(course.EnrollmentCount), "Đã hủy đăng ký khóa học.");
     }

@@ -1,129 +1,27 @@
-(function (CourseShare) {
-  'use strict';
-
-  const COURSES_URL = '/api/manage/courses';
-  const INSTRUCTORS_URL = '/api/manage/instructors';
+$(function () {
+  const TABLE_FRAGMENT_URL = '/fragments/manage/courses';
+  const INSTRUCTORS_API_URL = '/api/manage/instructors';
   const SEARCH_DEBOUNCE_MILLISECONDS = 300;
 
-  const templates = CourseShare.templates;
-  const format = CourseShare.format;
-
-  const page = document.getElementById('courseManagement');
-  const areaBasePath = page.dataset.areaBasePath;
-  const isAdminArea = page.dataset.isAdminArea === 'true';
-  const filterForm = document.getElementById('courseFilters');
-  const rowsContainer = document.getElementById('courseRows');
-  const paginationContainer = document.getElementById('coursePagination');
-  const summary = document.getElementById('courseSummary');
-  const columnCount = page.querySelectorAll('thead th').length;
+  const $filterForm = $('#courseFilters');
+  const $tableContainer = $('#courseTable');
+  const areaName = $filterForm.attr('data-area');
 
   let currentPage = 1;
 
-  function readFilters() {
-    const filters = {};
-    Array.from(filterForm.elements).forEach((field) => {
-      if (field.name && field.value.trim() !== '') {
-        filters[field.name] = field.value.trim();
+  function readCourseFilters() {
+    const filters = { area: areaName, page: currentPage };
+    $filterForm.find('[name]').each((index, field) => {
+      const value = $(field).val().trim();
+      if (value !== '') {
+        filters[field.name] = value;
       }
     });
     return filters;
   }
 
-  function renderStatusButton(row, course) {
-    const button = templates.find(row, 'status-button');
-    const label = CourseShare.courseActions.statusActionLabel(course.status);
-    const icon = document.createElement('i');
-    icon.className = 'bi ' + CourseShare.courseActions.statusActionIcon(course.status);
-    icon.setAttribute('aria-hidden', 'true');
-
-    button.replaceChildren(icon);
-    button.setAttribute('aria-label', label);
-    button.setAttribute('title', label);
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      try {
-        await CourseShare.courseActions.changeStatus(course);
-        await loadCourses();
-      } catch {
-        button.disabled = false;
-      }
-    });
-  }
-
-  function renderDeleteButton(row, course) {
-    templates.find(row, 'delete-button').addEventListener('click', async () => {
-      if (await CourseShare.courseActions.confirmAndDelete(course)) {
-        await loadCourses();
-      }
-    });
-  }
-
-  function renderRow(course) {
-    const row = templates.clone('course-row-template');
-    const status = templates.find(row, 'status');
-
-    templates.setAttribute(row, 'thumbnail', 'src', course.thumbnailUrl);
-    templates.setVisible(row, 'thumbnail', Boolean(course.thumbnailUrl));
-    templates.setText(row, 'title', course.title);
-    templates.setAttribute(row, 'edit-link', 'href', areaBasePath + '/courses/' + course.id + '/edit');
-    templates.setAttribute(row, 'lessons-link', 'href', areaBasePath + '/courses/' + course.id + '/lessons');
-    templates.setAttribute(row, 'view-link', 'href', '/courses/' + encodeURIComponent(course.slug));
-    templates.setText(row, 'category', course.categoryName);
-    templates.setText(row, 'instructor', course.instructorName);
-    status.textContent = format.statusLabel(course.status);
-    status.classList.add(format.statusBadgeClass(course.status));
-    templates.setText(row, 'lesson-count', course.lessonCount);
-    templates.setText(row, 'enrollment-count', format.number(course.enrollmentCount));
-    templates.setText(row, 'updated-at', format.date(course.updatedAt));
-
-    renderStatusButton(row, course);
-    renderDeleteButton(row, course);
-
-    if (!isAdminArea) {
-      templates.find(row, 'instructor').remove();
-    }
-    return row;
-  }
-
-  function renderEmptyRow() {
-    const row = templates.clone('empty-row-template');
-    const cell = templates.find(row, 'message');
-    cell.colSpan = columnCount;
-    cell.textContent = 'Không có khóa học nào phù hợp.';
-    return row;
-  }
-
-  function initializeTooltips() {
-    rowsContainer.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => new bootstrap.Tooltip(element));
-  }
-
-  async function loadCourses() {
-    rowsContainer.setAttribute('aria-busy', 'true');
-    try {
-      const response = await CourseShare.api.get(COURSES_URL, { ...readFilters(), page: currentPage });
-      const pagedResult = response.data;
-
-      summary.textContent = format.number(pagedResult.totalCount) + ' khóa học';
-      const rows = pagedResult.items.length > 0 ? pagedResult.items.map(renderRow) : [renderEmptyRow()];
-      rowsContainer.replaceChildren(...rows);
-      initializeTooltips();
-      CourseShare.pagination.render(paginationContainer, pagedResult, (page) => {
-        currentPage = page;
-        loadCourses();
-      });
-    } finally {
-      rowsContainer.setAttribute('aria-busy', 'false');
-    }
-  }
-
-  async function loadInstructorOptions() {
-    const instructorSelect = filterForm.elements.namedItem('instructorId');
-    if (!instructorSelect) {
-      return;
-    }
-
-    const response = await CourseShare.api.get(INSTRUCTORS_URL, null, { silent: true });
-    response.data.forEach((instructor) => instructorSelect.add(new Option(instructor.fullName, instructor.id)));
+  function loadCourses() {
+    return loadFragment($tableContainer, TABLE_FRAGMENT_URL, readCourseFilters());
   }
 
   function reloadFromFirstPage() {
@@ -131,14 +29,48 @@
     loadCourses();
   }
 
-  filterForm.addEventListener('submit', (submitEvent) => {
+  async function changeStatusFromList($button) {
+    $button.prop('disabled', true);
+    try {
+      await changeCourseStatus($button.data('courseId'), $button.data('nextStatus'));
+      await loadCourses();
+    } catch {
+      $button.prop('disabled', false);
+    }
+  }
+
+  async function deleteCourseFromList($button) {
+    if (await confirmAndDeleteCourse($button.data('courseId'), $button.attr('data-course-title'))) {
+      await loadCourses();
+    }
+  }
+
+  async function loadInstructorOptions() {
+    const $instructorSelect = $filterForm.find('[name="instructorId"]');
+    if ($instructorSelect.length === 0) {
+      return;
+    }
+
+    const response = await ajaxGet(INSTRUCTORS_API_URL, null, { silent: true });
+    response.data.forEach((instructor) => {
+      $instructorSelect.append($('<option>', { value: instructor.id }).text(instructor.fullName));
+    });
+  }
+
+  onFragmentAction($tableContainer, 'change-status', changeStatusFromList);
+  onFragmentAction($tableContainer, 'delete-course', deleteCourseFromList);
+  onFragmentAction($tableContainer, 'go-to-page', ($button) => {
+    currentPage = Number($button.data('page'));
+    loadCourses();
+  });
+
+  $filterForm.on('submit', (submitEvent) => {
     submitEvent.preventDefault();
     reloadFromFirstPage();
   });
-  filterForm.elements.namedItem('q').addEventListener('input',
-    CourseShare.timing.debounce(reloadFromFirstPage, SEARCH_DEBOUNCE_MILLISECONDS));
-  filterForm.querySelectorAll('select').forEach((select) => select.addEventListener('change', reloadFromFirstPage));
+  $filterForm.find('[name="q"]').on('input', debounce(reloadFromFirstPage, SEARCH_DEBOUNCE_MILLISECONDS));
+  $filterForm.find('select').on('change', reloadFromFirstPage);
 
   loadInstructorOptions().catch(() => undefined);
   loadCourses();
-})(window.CourseShare);
+});

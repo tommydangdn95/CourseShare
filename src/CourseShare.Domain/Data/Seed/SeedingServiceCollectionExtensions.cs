@@ -11,11 +11,13 @@ public static class SeedingServiceCollectionExtensions
         services.Configure(configureOptions);
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<SampleVideoFile>();
+        services.AddScoped<SampleThumbnails>();
         services.AddScoped<DatabaseInitializer>();
         services.AddScoped<IDataSeeder, RoleSeeder>();
         services.AddScoped<IDataSeeder, UserSeeder>();
         services.AddScoped<IDataSeeder, CategorySeeder>();
         services.AddScoped<IDataSeeder, CourseSeeder>();
+        services.AddScoped<IDataSeeder, EnrollmentSeeder>();
         return services;
     }
 }

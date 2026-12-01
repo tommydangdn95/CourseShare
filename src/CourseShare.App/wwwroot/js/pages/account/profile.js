@@ -1,13 +1,10 @@
-(function (CourseShare) {
-  'use strict';
+$(function () {
+  const PROFILE_API_URL = '/api/account/profile';
 
-  const PROFILE_URL = '/api/account/profile';
-
-  const templates = CourseShare.templates;
-  const profileForm = document.getElementById('profileForm');
-  const avatarInput = document.getElementById('avatar');
-  const avatarPreview = document.getElementById('avatarPreview');
-  const avatarInitials = document.getElementById('avatarInitials');
+  const $profileForm = $('#profileForm');
+  const $avatarInput = $('#avatar');
+  const $avatarPreview = $('#avatarPreview');
+  const $avatarInitials = $('#avatarInitials');
 
   let avatarObjectUrl = null;
 
@@ -21,32 +18,32 @@
   }
 
   function showAvatar(imageUrl, fullName) {
-    avatarPreview.hidden = !imageUrl;
-    avatarInitials.hidden = Boolean(imageUrl);
+    $avatarPreview.prop('hidden', !imageUrl);
+    $avatarInitials.prop('hidden', Boolean(imageUrl));
     if (imageUrl) {
-      avatarPreview.src = imageUrl;
+      $avatarPreview.attr('src', imageUrl);
     }
-    avatarInitials.textContent = initialsOf(fullName);
+    $avatarInitials.text(initialsOf(fullName));
   }
 
-  function fillForm(profile) {
-    profileForm.elements.namedItem('fullName').value = profile.fullName;
-    profileForm.elements.namedItem('bio').value = profile.bio || '';
-    templates.setText(document, 'email', profile.email);
-    templates.setText(document, 'role', CourseShare.format.roleLabel(profile.role));
+  function fillProfileForm(profile) {
+    $profileForm.find('[name="fullName"]').val(profile.fullName);
+    $profileForm.find('[name="bio"]').val(profile.bio || '');
+    $('[data-profile-email]').text(profile.email);
+    $('[data-profile-role]').text(roleLabel(profile.role));
     showAvatar(profile.avatarUrl, profile.fullName);
   }
 
   function previewSelectedAvatar() {
-    const file = avatarInput.files[0];
+    const file = $avatarInput[0].files[0];
     if (!file) {
       return;
     }
 
-    const imageError = CourseShare.mediaFile.checkImage(file, Number(avatarInput.dataset.maxSize));
+    const imageError = checkImageFile(file, Number($avatarInput.data('maxSize')));
     if (imageError) {
-      avatarInput.value = '';
-      CourseShare.formFeedback.showErrors(profileForm, { avatar: [imageError] });
+      $avatarInput.val('');
+      showFormErrors($profileForm, { avatar: [imageError] });
       return;
     }
 
@@ -54,25 +51,25 @@
       URL.revokeObjectURL(avatarObjectUrl);
     }
     avatarObjectUrl = URL.createObjectURL(file);
-    showAvatar(avatarObjectUrl, profileForm.elements.namedItem('fullName').value);
+    showAvatar(avatarObjectUrl, $profileForm.find('[name="fullName"]').val());
   }
 
   async function loadProfile() {
     try {
-      const response = await CourseShare.api.get(PROFILE_URL);
-      fillForm(response.data);
+      const response = await ajaxGet(PROFILE_API_URL);
+      fillProfileForm(response.data);
     } finally {
-      profileForm.setAttribute('aria-busy', 'false');
+      $profileForm.attr('aria-busy', 'false');
     }
   }
 
-  avatarInput.addEventListener('change', previewSelectedAvatar);
+  $avatarInput.on('change', previewSelectedAvatar);
 
-  CourseShare.form.handle(profileForm, async () => {
-    const response = await CourseShare.api.put(PROFILE_URL, CourseShare.formData.toFormData(profileForm), { silent: true });
-    CourseShare.toast.showOnNextPage(response.message, 'success');
-    window.location.reload();
+  handleFormSubmit($profileForm, async () => {
+    const response = await ajaxPut(PROFILE_API_URL, buildFormData($profileForm), { silent: true });
+    showToastOnNextPage(response.message, 'success');
+    return navigateTo(window.location.pathname);
   });
 
   loadProfile();
-})(window.CourseShare);
+});

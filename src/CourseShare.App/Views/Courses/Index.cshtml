@@ -4,10 +4,7 @@
 
 <div class="container cs-container cs-page">
     <div class="cs-page-head">
-        <div>
-            <h1>Khóa học</h1>
-            <p class="cs-muted mb-0" id="resultSummary" aria-live="polite">Đang tải...</p>
-        </div>
+        <h1>Khóa học</h1>
     </div>
 
     <form class="cs-filter-bar" id="courseFilters" role="search">
@@ -41,8 +38,10 @@
         </div>
     </form>
 
-    <div id="courseGrid" class="cs-course-grid" aria-live="polite"></div>
-    <div id="coursePagination" class="mt-4"></div>
+    <div id="courseResultsSkeleton" hidden>
+        <partial name="_CourseGridSkeleton" model="8" />
+    </div>
+    <div id="courseResults" aria-live="polite"></div>
 </div>
 
 @section Scripts {

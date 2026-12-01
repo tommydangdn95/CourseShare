@@ -3,6 +3,7 @@ using CourseShare.Domain.Data;
 using CourseShare.Domain.Entities;
 using CourseShare.Service.Common;
 using CourseShare.Service.Dtos.Users;
+using CourseShare.Service.Identity;
 using CourseShare.Service.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +52,34 @@ public sealed class UserManagementService : IUserManagementService
             .ToListAsync(cancellationToken);
 
         return new PagedResult<UserListItem>(rows.Select(ToListItem).ToList(), totalCount, page, PageSize);
+    }
+
+    public async Task<Result<UserListItem>> CreateAsync(CreateUserCommand command, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (!AssignableRoles.Contains(command.Role))
+        {
+            return Result<UserListItem>.From(Result.InvalidField(nameof(CreateUserCommand.Role), "Vai trò không hợp lệ."));
+        }
+
+        var user = new ApplicationUser
+        {
+            UserName = command.Email,
+            Email = command.Email,
+            EmailConfirmed = true,
+            FullName = command.FullName
+        };
+
+        var creationResult = await _userManager.CreateAsync(user, command.Password);
+        if (!creationResult.Succeeded)
+        {
+            return Result<UserListItem>.From(Result.InvalidFields(
+                IdentityErrorFieldMapper.ToFieldErrors(creationResult.Errors, nameof(CreateUserCommand.Password))));
+        }
+
+        await _userManager.AddToRoleAsync(user, command.Role);
+        return Result<UserListItem>.Success(ToListItem(user, command.Role), "Đã thêm người dùng.");
     }
 
     public async Task<Result<UserListItem>> ChangeRoleAsync(string userId, string role, CancellationToken cancellationToken)

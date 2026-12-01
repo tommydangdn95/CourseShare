@@ -32,6 +32,12 @@ public sealed class UserSeeder : IDataSeeder
             {
                 await _userManager.AddToRoleAsync(user, account.Role);
             }
+
+            if (account.IsLocked && !user.IsPermanentlyLocked)
+            {
+                await _userManager.SetLockoutEnabledAsync(user, true);
+                await _userManager.SetLockoutEndDateAsync(user, ApplicationUser.PermanentLockoutEnd);
+            }
         }
     }
 

@@ -2,6 +2,7 @@ using CourseShare.Domain.Common;
 using CourseShare.Domain.Entities;
 using CourseShare.Service.Common;
 using CourseShare.Service.Dtos.Accounts;
+using CourseShare.Service.Identity;
 using CourseShare.Service.Interfaces;
 using Microsoft.AspNetCore.Identity;
 

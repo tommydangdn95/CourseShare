@@ -1,45 +1,33 @@
-window.CourseShare = window.CourseShare || {};
+const CONFIRM_DIALOG_SELECTOR = '#confirm-dialog';
+const CONFIRM_DIALOG_EVENT_NAMESPACE = '.confirmDialog';
 
-(function (CourseShare) {
-  'use strict';
+function openConfirmDialog(options) {
+  const $dialog = $(CONFIRM_DIALOG_SELECTOR);
+  const settings = Object.assign({ title: 'Xác nhận', confirmText: 'Đồng ý', isDangerous: false }, options);
 
-  const DIALOG_ID = 'confirm-dialog';
+  $dialog.find('[data-confirm-title]').text(settings.title);
+  $dialog.find('[data-confirm-message]').text(settings.message);
 
-  function open(options) {
-    const dialogElement = document.getElementById(DIALOG_ID);
-    const settings = Object.assign({ title: 'Xác nhận', confirmText: 'Đồng ý', isDangerous: false }, options);
+  const $confirmButton = $dialog.find('[data-confirm-accept]');
+  $confirmButton
+    .text(settings.confirmText)
+    .attr('class', 'btn ' + (settings.isDangerous ? 'btn-danger' : 'btn-primary'));
 
-    const templates = CourseShare.templates;
-    templates.setText(dialogElement, 'title', settings.title);
-    templates.setText(dialogElement, 'message', settings.message);
+  const modal = bootstrap.Modal.getOrCreateInstance($dialog[0]);
 
-    const confirmButton = templates.find(dialogElement, 'confirm');
-    confirmButton.textContent = settings.confirmText;
-    confirmButton.className = 'btn ' + (settings.isDangerous ? 'btn-danger' : 'btn-primary');
+  return new Promise((resolve) => {
+    let isConfirmed = false;
 
-    const dialog = bootstrap.Modal.getOrCreateInstance(dialogElement);
-
-    return new Promise((resolve) => {
-      let isConfirmed = false;
-
-      function handleConfirm() {
-        isConfirmed = true;
-        dialog.hide();
-      }
-
-      function handleHidden() {
-        confirmButton.removeEventListener('click', handleConfirm);
-        dialogElement.removeEventListener('hidden.bs.modal', handleHidden);
-        resolve(isConfirmed);
-      }
-
-      confirmButton.addEventListener('click', handleConfirm);
-      dialogElement.addEventListener('hidden.bs.modal', handleHidden);
-      dialog.show();
+    $confirmButton.on('click' + CONFIRM_DIALOG_EVENT_NAMESPACE, () => {
+      isConfirmed = true;
+      modal.hide();
     });
-  }
 
-  CourseShare.confirmDialog = {
-    open
-  };
-})(window.CourseShare);
+    $dialog.one('hidden.bs.modal', () => {
+      $confirmButton.off(CONFIRM_DIALOG_EVENT_NAMESPACE);
+      resolve(isConfirmed);
+    });
+
+    modal.show();
+  });
+}

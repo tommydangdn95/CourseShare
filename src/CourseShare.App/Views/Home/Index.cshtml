@@ -7,7 +7,7 @@
         <p class="cs-label mb-3">Thư viện bài giảng video</p>
         <h1 class="cs-display">Khóa học video về lập trình, cơ sở dữ liệu và DevOps</h1>
         <p class="cs-hero-lead">
-            <span data-field="published-count">Các</span> khóa học chia thành bài ngắn, có ghi chú đi kèm và đánh dấu tiến độ từng bài.
+            Mỗi khóa học chia thành bài ngắn, có ghi chú đi kèm và đánh dấu tiến độ từng bài.
             Đăng ký miễn phí, học theo thứ tự của giảng viên.
         </p>
         <form class="cs-hero-search" action="/courses" method="get" role="search">
@@ -16,32 +16,14 @@
                    placeholder="Ví dụ: ASP.NET Core, SQL Server, Docker" />
             <button class="btn btn-primary btn-lg" type="submit">Tìm khóa học</button>
         </form>
-        <div class="cs-chips" id="categoryChips" aria-label="Danh mục"></div>
     </div>
 </section>
 
-<section class="container cs-container cs-section" id="recentlyViewedSection" hidden>
-    <div class="cs-section-head">
-        <h2>Bạn vừa xem</h2>
-    </div>
-    <div id="recentlyViewedCourses"></div>
-</section>
-
-<section class="container cs-container cs-section">
-    <div class="cs-section-head">
-        <h2>Khóa học mới</h2>
-        <a href="/courses?sort=0">Xem tất cả</a>
-    </div>
-    <div id="newestCourses"></div>
-</section>
-
-<section class="container cs-container cs-section">
-    <div class="cs-section-head">
-        <h2>Nhiều học viên nhất</h2>
-        <a href="/courses?sort=1">Xem tất cả</a>
-    </div>
-    <div id="popularCourses"></div>
-</section>
+<div id="homeCatalog" class="cs-home-catalog" aria-live="polite" aria-busy="true">
+    <section class="container cs-container cs-section">
+        <partial name="_CourseGridSkeleton" model="4" />
+    </section>
+</div>
 
 @section Scripts {
     <script src="~/js/pages/home/index.js" asp-append-version="true"></script>

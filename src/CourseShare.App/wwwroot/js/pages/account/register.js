@@ -1,14 +1,10 @@
-(function (CourseShare) {
-  'use strict';
+$(function () {
+  const REGISTER_API_URL = '/api/account/register';
+  const returnUrl = getQueryParameter('returnUrl');
 
-  const REGISTER_URL = '/api/account/register';
-
-  const registerForm = document.getElementById('registerForm');
-  const returnUrl = new URLSearchParams(window.location.search).get('returnUrl');
-
-  CourseShare.form.handle(registerForm, async (formValues) => {
-    const response = await CourseShare.api.post(REGISTER_URL, { ...formValues, returnUrl }, { silent: true });
-    CourseShare.toast.showOnNextPage(response.message, 'success');
-    window.location.assign(response.data.redirectUrl);
+  handleFormSubmit($('#registerForm'), async (formValues) => {
+    const response = await ajaxPost(REGISTER_API_URL, { ...formValues, returnUrl }, { silent: true });
+    showToastOnNextPage(response.message, 'success');
+    return navigateTo(response.data.redirectUrl);
   });
-})(window.CourseShare);
+});

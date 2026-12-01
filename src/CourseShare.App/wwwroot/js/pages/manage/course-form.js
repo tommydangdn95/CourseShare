@@ -1,46 +1,43 @@
-(function (CourseShare) {
-  'use strict';
+$(function () {
+  const COURSES_API_URL = '/api/manage/courses';
+  const CATEGORIES_API_URL = '/api/categories';
+  const INSTRUCTORS_API_URL = '/api/manage/instructors';
+  const PUBLISHED_STATUS = 1;
+  const HIDDEN_STATUS = 2;
 
-  const COURSES_URL = '/api/manage/courses';
-  const CATEGORIES_URL = '/api/categories';
-  const INSTRUCTORS_URL = '/api/manage/instructors';
-
-  const templates = CourseShare.templates;
-  const format = CourseShare.format;
-
-  const page = document.getElementById('courseEditor');
-  const areaBasePath = page.dataset.areaBasePath;
-  const courseId = page.dataset.courseId ? Number(page.dataset.courseId) : null;
-  const isAdminArea = page.dataset.isAdminArea === 'true';
-  const courseForm = document.getElementById('courseForm');
-  const thumbnailInput = document.getElementById('thumbnail');
-  const thumbnailPreview = document.getElementById('thumbnailPreview');
-  const thumbnailPlaceholder = document.getElementById('thumbnailPlaceholder');
-  const statusButton = document.getElementById('statusButton');
-  const deleteButton = document.getElementById('deleteButton');
+  const $editor = $('#courseEditor');
+  const areaBasePath = $editor.attr('data-area-base-path');
+  const courseId = $editor.attr('data-course-id') ? Number($editor.attr('data-course-id')) : null;
+  const isAdminArea = $editor.attr('data-is-admin-area') === 'true';
+  const $courseForm = $('#courseForm');
+  const $thumbnailInput = $('#thumbnail');
+  const $thumbnailPreview = $('#thumbnailPreview');
+  const $thumbnailPlaceholder = $('#thumbnailPlaceholder');
+  const $statusButton = $('#statusButton');
+  const $deleteButton = $('#deleteButton');
 
   let course = null;
   let thumbnailObjectUrl = null;
 
   function showThumbnail(imageUrl) {
-    thumbnailPreview.hidden = !imageUrl;
-    thumbnailPlaceholder.hidden = Boolean(imageUrl);
+    $thumbnailPreview.prop('hidden', !imageUrl);
+    $thumbnailPlaceholder.prop('hidden', Boolean(imageUrl));
     if (imageUrl) {
-      thumbnailPreview.src = imageUrl;
+      $thumbnailPreview.attr('src', imageUrl);
     }
   }
 
   function previewSelectedThumbnail() {
-    const file = thumbnailInput.files[0];
+    const file = $thumbnailInput[0].files[0];
     if (!file) {
       showThumbnail(course ? course.thumbnailUrl : null);
       return;
     }
 
-    const imageError = CourseShare.mediaFile.checkImage(file, Number(thumbnailInput.dataset.maxSize));
+    const imageError = checkImageFile(file, Number($thumbnailInput.data('maxSize')));
     if (imageError) {
-      thumbnailInput.value = '';
-      CourseShare.formFeedback.showErrors(courseForm, { thumbnail: [imageError] });
+      $thumbnailInput.val('');
+      showFormErrors($courseForm, { thumbnail: [imageError] });
       return;
     }
 
@@ -52,34 +49,32 @@
   }
 
   function fillSelect(selectName, options, readValue, readLabel) {
-    const select = courseForm.elements.namedItem(selectName);
-    if (!select) {
-      return;
-    }
-    options.forEach((option) => select.add(new Option(readLabel(option), String(readValue(option)))));
+    const $select = $courseForm.find('[name="' + selectName + '"]');
+    options.forEach((option) => {
+      $select.append($('<option>', { value: String(readValue(option)) }).text(readLabel(option)));
+    });
   }
 
   function setFieldValue(name, value) {
-    const field = courseForm.elements.namedItem(name);
-    if (field) {
-      field.value = value === null || value === undefined ? '' : String(value);
-    }
+    $courseForm.find('[name="' + name + '"]').val(value === null || value === undefined ? '' : String(value));
+  }
+
+  function isPublished() {
+    return course.status === PUBLISHED_STATUS;
   }
 
   function renderHeader() {
-    const statusBadge = templates.find(page, 'status');
-    statusBadge.className = 'cs-badge ' + format.statusBadgeClass(course.status);
-    statusBadge.textContent = format.statusLabel(course.status);
-    templates.setText(page, 'lesson-count', course.lessonCount);
-    templates.setAttribute(page, 'view-link', 'href', '/courses/' + encodeURIComponent(course.slug));
+    $editor.find('[data-course-status]')
+      .attr('class', 'cs-badge ' + courseStatusBadgeClass(course.status))
+      .text(courseStatusLabel(course.status));
+    $editor.find('[data-lesson-count]').text(String(course.lessonCount));
+    $editor.find('[data-view-link]').attr('href', '/courses/' + encodeURIComponent(course.slug));
 
-    const icon = document.createElement('i');
-    icon.className = 'bi ' + CourseShare.courseActions.statusActionIcon(course.status);
-    icon.setAttribute('aria-hidden', 'true');
-    statusButton.replaceChildren(icon, document.createTextNode(' ' + CourseShare.courseActions.statusActionLabel(course.status)));
+    $statusButton.find('i').attr('class', 'bi ' + (isPublished() ? 'bi-eye-slash' : 'bi-send'));
+    $statusButton.find('[data-status-action-label]').text(isPublished() ? 'Ẩn khóa học' : 'Xuất bản');
   }
 
-  function fillForm() {
+  function fillCourseForm() {
     setFieldValue('title', course.title);
     setFieldValue('categoryId', course.categoryId);
     setFieldValue('level', course.level);
@@ -91,72 +86,71 @@
   }
 
   async function loadOptions() {
-    const categoriesResponse = await CourseShare.api.get(CATEGORIES_URL);
+    const categoriesResponse = await ajaxGet(CATEGORIES_API_URL);
     fillSelect('categoryId', categoriesResponse.data, (category) => category.id, (category) => category.name);
 
     if (isAdminArea) {
-      const instructorsResponse = await CourseShare.api.get(INSTRUCTORS_URL);
+      const instructorsResponse = await ajaxGet(INSTRUCTORS_API_URL);
       fillSelect('instructorId', instructorsResponse.data, (instructor) => instructor.id,
         (instructor) => instructor.fullName + ' (' + instructor.email + ')');
     }
   }
 
   async function loadCourse() {
-    const response = await CourseShare.api.get(COURSES_URL + '/' + courseId);
+    const response = await ajaxGet(COURSES_API_URL + '/' + courseId);
     course = response.data;
-    fillForm();
+    fillCourseForm();
   }
 
   async function saveCourse() {
-    const formData = CourseShare.formData.toFormData(courseForm);
-    const url = courseId ? COURSES_URL + '/' + courseId : COURSES_URL;
+    const formData = buildFormData($courseForm);
     const response = courseId
-      ? await CourseShare.api.put(url, formData, { silent: true })
-      : await CourseShare.api.post(url, formData, { silent: true });
+      ? await ajaxPut(COURSES_API_URL + '/' + courseId, formData, { silent: true })
+      : await ajaxPost(COURSES_API_URL, formData, { silent: true });
 
     if (!courseId) {
-      CourseShare.toast.showOnNextPage(response.message + ' Hãy thêm bài giảng đầu tiên.', 'success');
-      window.location.assign(areaBasePath + '/courses/' + response.data.id + '/lessons');
-      return;
+      showToastOnNextPage(response.message + ' Hãy thêm bài giảng đầu tiên.', 'success');
+      return navigateTo(areaBasePath + '/courses/' + response.data.id + '/lessons');
     }
 
     course = response.data;
-    thumbnailInput.value = '';
-    fillForm();
-    CourseShare.toast.show(response.message, 'success');
+    $thumbnailInput.val('');
+    fillCourseForm();
+    showToast(response.message, 'success');
+    return null;
   }
 
   async function toggleStatus() {
-    statusButton.disabled = true;
+    $statusButton.prop('disabled', true);
     try {
-      const outcome = await CourseShare.courseActions.changeStatus(course);
+      const outcome = await changeCourseStatus(course.id, isPublished() ? HIDDEN_STATUS : PUBLISHED_STATUS);
       course.status = outcome.status;
       renderHeader();
     } finally {
-      statusButton.disabled = false;
+      $statusButton.prop('disabled', false);
     }
   }
 
-  async function deleteCourse() {
-    if (await CourseShare.courseActions.confirmAndDelete(course)) {
+  async function deleteCurrentCourse() {
+    if (await confirmAndDeleteCourse(course.id, course.title)) {
       window.location.assign(areaBasePath + '/courses');
     }
   }
 
-  async function initialize() {
+  async function initializeCourseForm() {
     try {
       await loadOptions();
       if (courseId) {
         await loadCourse();
-        statusButton.addEventListener('click', toggleStatus);
-        deleteButton.addEventListener('click', deleteCourse);
+        $statusButton.on('click', toggleStatus);
+        $deleteButton.on('click', deleteCurrentCourse);
       }
     } finally {
-      courseForm.setAttribute('aria-busy', 'false');
+      $courseForm.attr('aria-busy', 'false');
     }
   }
 
-  thumbnailInput.addEventListener('change', previewSelectedThumbnail);
-  CourseShare.form.handle(courseForm, saveCourse);
-  initialize();
-})(window.CourseShare);
+  $thumbnailInput.on('change', previewSelectedThumbnail);
+  handleFormSubmit($courseForm, saveCourse);
+  initializeCourseForm();
+});

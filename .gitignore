@@ -484,3 +484,4 @@ $RECYCLE.BIN/
 src/CourseShare.App/uploads/**
 !src/CourseShare.App/uploads/**/
 !src/CourseShare.App/uploads/videos/seed/sample.mp4
+!src/CourseShare.App/uploads/seed/thumbnails/*.jpg

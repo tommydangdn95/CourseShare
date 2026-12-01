@@ -12,25 +12,14 @@ namespace CourseShare.App.Controllers.Api.Admin;
 [Authorize(Roles = Roles.Admin)]
 public sealed class AdminApiController : ApiControllerBase
 {
-    private readonly IDashboardService _dashboardService;
     private readonly ICategoryService _categoryService;
     private readonly IUserManagementService _userService;
 
-    public AdminApiController(IDashboardService dashboardService, ICategoryService categoryService,
-        IUserManagementService userService)
+    public AdminApiController(ICategoryService categoryService, IUserManagementService userService)
     {
-        _dashboardService = dashboardService;
         _categoryService = categoryService;
         _userService = userService;
     }
-
-    [HttpGet("dashboard")]
-    public async Task<IActionResult> GetDashboard(CancellationToken cancellationToken) =>
-        SuccessResponse(await _dashboardService.GetSummaryAsync(cancellationToken));
-
-    [HttpGet("categories")]
-    public async Task<IActionResult> GetCategories([FromQuery(Name = "q")] string? search, CancellationToken cancellationToken) =>
-        SuccessResponse(await _categoryService.GetCategoriesAsync(search, cancellationToken));
 
     [HttpGet("categories/{categoryId:int}")]
     public async Task<IActionResult> GetCategory(int categoryId, CancellationToken cancellationToken) =>
@@ -48,9 +37,9 @@ public sealed class AdminApiController : ApiControllerBase
     public async Task<IActionResult> DeleteCategory(int categoryId, CancellationToken cancellationToken) =>
         (await _categoryService.DeleteAsync(categoryId, cancellationToken)).ToApiResult();
 
-    [HttpGet("users")]
-    public async Task<IActionResult> GetUsers([FromQuery] UserSearchRequest request, CancellationToken cancellationToken) =>
-        SuccessResponse(await _userService.GetUsersAsync(request.ToQuery(), cancellationToken));
+    [HttpPost("users")]
+    public async Task<IActionResult> CreateUser(CreateUserRequest request, CancellationToken cancellationToken) =>
+        (await _userService.CreateAsync(request.ToCommand(), cancellationToken)).ToApiResult();
 
     [HttpPost("users/{userId}/role")]
     public async Task<IActionResult> ChangeRole(string userId, ChangeRoleRequest request, CancellationToken cancellationToken) =>

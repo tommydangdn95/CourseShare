@@ -2,70 +2,26 @@
 @{
     Layout = "_ManagementLayout";
     ViewData["Title"] = Model.Title;
+    var areaName = Model.IsAdminArea ? "admin" : "instructor";
 }
 
-<div id="lessonManagement" data-area-base-path="@Model.AreaBasePath" data-course-id="@Model.CourseId">
-    <nav aria-label="breadcrumb" class="cs-breadcrumb">
-        <a href="@Model.AreaBasePath/courses">Khóa học</a> <span aria-hidden="true">/</span>
-        <a href="@Model.AreaBasePath/courses/@Model.CourseId/edit" data-field="course-title">Khóa học</a> <span aria-hidden="true">/</span>
-        <span>Bài giảng</span>
-    </nav>
+<nav aria-label="breadcrumb" class="cs-breadcrumb">
+    <a href="@Model.AreaBasePath/courses">Khóa học</a> <span aria-hidden="true">/</span>
+    <a href="@Model.AreaBasePath/courses/@Model.CourseId/edit" id="courseTitleLink">Khóa học</a> <span aria-hidden="true">/</span>
+    <span>Bài giảng</span>
+</nav>
 
-    <div class="cs-page-head">
-        <div>
-            <h1>Bài giảng</h1>
-            <p class="cs-muted mb-0">
-                <span class="cs-badge" data-field="status"></span>
-                <span class="cs-num" data-field="summary"></span>
-            </p>
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-outline-secondary" href="@Model.AreaBasePath/courses/@Model.CourseId/edit"><i class="bi bi-pencil" aria-hidden="true"></i> Sửa thông tin khóa học</a>
-            <a class="btn btn-primary" href="@Model.AreaBasePath/courses/@Model.CourseId/lessons/create"><i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm bài giảng</a>
-        </div>
-    </div>
-
-    <p class="cs-small" id="reorderHint" hidden><i class="bi bi-arrows-move" aria-hidden="true"></i> Kéo biểu tượng ở đầu dòng để đổi thứ tự bài. Thứ tự được lưu ngay khi thả.</p>
-
-    <div class="cs-table-wrap">
-        <table class="cs-table">
-            <thead>
-                <tr>
-                    <th scope="col" class="cs-column-handle"><span class="visually-hidden">Kéo thả</span></th>
-                    <th scope="col">#</th>
-                    <th scope="col">Bài giảng</th>
-                    <th scope="col" class="text-end">Thời lượng</th>
-                    <th scope="col" class="text-end">Dung lượng</th>
-                    <th scope="col" class="cs-actions"><span class="visually-hidden">Thao tác</span></th>
-                </tr>
-            </thead>
-            <tbody id="lessonRows" aria-live="polite"></tbody>
-        </table>
+<div class="cs-page-head">
+    <h1>Bài giảng</h1>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" href="@Model.AreaBasePath/courses/@Model.CourseId/edit"><i class="bi bi-pencil" aria-hidden="true"></i> Sửa thông tin khóa học</a>
+        <a class="btn btn-primary" href="@Model.AreaBasePath/courses/@Model.CourseId/lessons/create"><i class="bi bi-plus-lg" aria-hidden="true"></i> Thêm bài giảng</a>
     </div>
 </div>
 
-<template id="lesson-row-template">
-    <tr>
-        <td class="cs-column-handle"><span class="cs-drag-handle" aria-hidden="true"><i class="bi bi-grip-vertical"></i></span></td>
-        <td class="cs-num cs-small" data-field="order"></td>
-        <td>
-            <a class="cs-plain-link fw-semibold" data-field="edit-link"><span data-field="title"></span></a>
-            <span class="cs-badge cs-badge-preview ms-2" data-field="preview" hidden>Xem thử</span>
-        </td>
-        <td class="text-end cs-num" data-field="duration"></td>
-        <td class="text-end cs-num cs-small" data-field="size"></td>
-        <td class="cs-actions">
-            <a class="btn btn-outline-secondary btn-sm btn-icon" data-field="edit-button" data-bs-toggle="tooltip"
-               title="Sửa bài giảng" aria-label="Sửa bài giảng"><i class="bi bi-pencil" aria-hidden="true"></i></a>
-            <button type="button" class="btn btn-outline-secondary btn-sm btn-icon" data-field="delete-button" data-bs-toggle="tooltip"
-                    title="Xóa bài giảng" aria-label="Xóa bài giảng"><i class="bi bi-trash" aria-hidden="true"></i></button>
-        </td>
-    </tr>
-</template>
-
-<template id="empty-row-template">
-    <tr><td class="cs-table-empty" colspan="6" data-field="message"></td></tr>
-</template>
+<div id="lessonTable" data-course-id="@Model.CourseId" data-area="@areaName" aria-live="polite" aria-busy="true">
+    <p class="cs-muted">Đang tải danh sách bài giảng...</p>
+</div>
 
 @section Scripts {
     <script src="~/lib/sortablejs/Sortable.min.js"></script>

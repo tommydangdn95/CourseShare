@@ -1,0 +1,27 @@
+@model CourseShare.Service.Dtos.Courses.InstructorProfile
+@{
+    var emptyState = new EmptyStateViewModel("Giảng viên chưa có khóa học nào được xuất bản.", "Xem các khóa học khác", "/courses");
+}
+
+<header class="cs-profile-head">
+    @if (Model.AvatarUrl is not null)
+    {
+        <img class="cs-avatar cs-avatar-large" src="@Model.AvatarUrl" alt="" />
+    }
+    else
+    {
+        <span class="cs-avatar cs-avatar-large" aria-hidden="true">@DisplayFormat.Initials(Model.FullName)</span>
+    }
+    <div>
+        <p class="cs-label mb-1">Giảng viên</p>
+        <h1 class="mb-2">@Model.FullName</h1>
+        <p class="cs-prose cs-muted mb-0">@(Model.Bio ?? "Giảng viên chưa viết giới thiệu.")</p>
+    </div>
+</header>
+
+<section class="cs-section">
+    <div class="cs-section-head">
+        <h2>Khóa học <span class="cs-muted cs-num">(@Model.Courses.Count)</span></h2>
+    </div>
+    <partial name="_CourseGrid" model="new CourseGridViewModel(Model.Courses, emptyState)" />
+</section>

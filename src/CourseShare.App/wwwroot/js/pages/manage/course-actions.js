@@ -1,94 +1,67 @@
-window.CourseShare = window.CourseShare || {};
+const MANAGE_COURSES_API_URL = '/api/manage/courses/';
+const CONFLICT_STATUS = 409;
 
-(function (CourseShare) {
-  'use strict';
+async function changeCourseStatus(courseId, nextStatus) {
+  const response = await ajaxPost(MANAGE_COURSES_API_URL + courseId + '/status', { status: Number(nextStatus) });
+  showToast(response.message, 'success');
+  return response.data;
+}
 
-  const COURSES_URL = '/api/manage/courses/';
-  const PUBLISHED = 1;
-  const HIDDEN = 2;
-  const CONFLICT_STATUS = 409;
+function isConflictError(error) {
+  return error instanceof AjaxError && error.status === CONFLICT_STATUS;
+}
 
-  function nextStatusFor(currentStatus) {
-    return currentStatus === PUBLISHED ? HIDDEN : PUBLISHED;
-  }
+function requestCourseDeletion(courseId, isConfirmed) {
+  const url = MANAGE_COURSES_API_URL + courseId + (isConfirmed ? '?confirmed=true' : '');
+  return ajaxDelete(url, null, { silent: true });
+}
 
-  function statusActionLabel(currentStatus) {
-    return currentStatus === PUBLISHED ? 'Ẩn khóa học' : 'Xuất bản';
-  }
+function confirmFirstCourseDeletion(courseTitle) {
+  return openConfirmDialog({
+    title: 'Xóa khóa học?',
+    message: 'Khóa học "' + courseTitle + '" sẽ bị xóa khỏi danh sách. Bài giảng và tiến độ học vẫn được lưu lại trong hệ thống.',
+    confirmText: 'Xóa khóa học',
+    isDangerous: true
+  });
+}
 
-  function statusActionIcon(currentStatus) {
-    return currentStatus === PUBLISHED ? 'bi-eye-slash' : 'bi-send';
-  }
+function confirmCourseDeletionWithStudents(conflictMessage) {
+  return openConfirmDialog({
+    title: 'Khóa học đang có học viên',
+    message: conflictMessage + ' Bạn vẫn muốn xóa?',
+    confirmText: 'Vẫn xóa',
+    isDangerous: true
+  });
+}
 
-  async function changeStatus(course) {
-    const response = await CourseShare.api.post(COURSES_URL + course.id + '/status', { status: nextStatusFor(course.status) });
-    CourseShare.toast.show(response.message, 'success');
-    return response.data;
-  }
-
-  function isConflict(error) {
-    return error instanceof CourseShare.AjaxError && error.status === CONFLICT_STATUS;
-  }
-
-  function requestDeletion(course, isConfirmed) {
-    const url = COURSES_URL + course.id + (isConfirmed ? '?confirmed=true' : '');
-    return CourseShare.api.delete(url, null, { silent: true });
-  }
-
-  function confirmFirstDeletion(course) {
-    return CourseShare.confirmDialog.open({
-      title: 'Xóa khóa học?',
-      message: 'Khóa học "' + course.title + '" sẽ bị xóa khỏi danh sách. Bài giảng và tiến độ học vẫn được lưu lại trong hệ thống.',
-      confirmText: 'Xóa khóa học',
-      isDangerous: true
-    });
-  }
-
-  function confirmDeletionWithStudents(conflictMessage) {
-    return CourseShare.confirmDialog.open({
-      title: 'Khóa học đang có học viên',
-      message: conflictMessage + ' Bạn vẫn muốn xóa?',
-      confirmText: 'Vẫn xóa',
-      isDangerous: true
-    });
-  }
-
-  async function deleteWithStudentCheck(course) {
-    try {
-      return await requestDeletion(course, false);
-    } catch (error) {
-      if (!isConflict(error)) {
-        throw error;
-      }
-
-      const isConfirmedAgain = await confirmDeletionWithStudents(error.message);
-      return isConfirmedAgain ? requestDeletion(course, true) : null;
+async function deleteCourseWithStudentCheck(courseId) {
+  try {
+    return await requestCourseDeletion(courseId, false);
+  } catch (error) {
+    if (!isConflictError(error)) {
+      throw error;
     }
+
+    const isConfirmedAgain = await confirmCourseDeletionWithStudents(error.message);
+    return isConfirmedAgain ? requestCourseDeletion(courseId, true) : null;
+  }
+}
+
+async function confirmAndDeleteCourse(courseId, courseTitle) {
+  if (!await confirmFirstCourseDeletion(courseTitle)) {
+    return false;
   }
 
-  async function confirmAndDelete(course) {
-    if (!await confirmFirstDeletion(course)) {
+  try {
+    const response = await deleteCourseWithStudentCheck(courseId);
+    if (!response) {
       return false;
     }
 
-    try {
-      const response = await deleteWithStudentCheck(course);
-      if (!response) {
-        return false;
-      }
-
-      CourseShare.toast.show(response.message, 'success');
-      return true;
-    } catch (error) {
-      CourseShare.toast.show(error.message, 'error');
-      return false;
-    }
+    showToast(response.message, 'success');
+    return true;
+  } catch (error) {
+    showToast(error.message, 'error');
+    return false;
   }
-
-  CourseShare.courseActions = {
-    statusActionLabel,
-    statusActionIcon,
-    changeStatus,
-    confirmAndDelete
-  };
-})(window.CourseShare);
+}

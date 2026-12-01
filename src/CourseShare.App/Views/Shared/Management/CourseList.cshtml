@@ -2,97 +2,43 @@
 @{
     Layout = "_ManagementLayout";
     ViewData["Title"] = Model.Title;
+    var areaName = Model.IsAdminArea ? "admin" : "instructor";
 }
 
-<div id="courseManagement" data-area-base-path="@Model.AreaBasePath" data-is-admin-area="@Model.IsAdminArea.ToString().ToLowerInvariant()">
-    <div class="cs-page-head">
-        <div>
-            <h1>@Model.Title</h1>
-            <p class="cs-muted mb-0" id="courseSummary" aria-live="polite">Đang tải...</p>
-        </div>
-        <a class="btn btn-primary" href="@Model.AreaBasePath/courses/create"><i class="bi bi-plus-lg" aria-hidden="true"></i> Tạo khóa học</a>
-    </div>
-
-    <form class="cs-filter-bar" id="courseFilters" role="search">
-        <div class="cs-filter-search">
-            <label for="filterSearch" class="visually-hidden">Tìm theo tên</label>
-            <i class="bi bi-search" aria-hidden="true"></i>
-            <input id="filterSearch" name="q" type="search" class="form-control" placeholder="Tìm theo tên khóa học" />
-        </div>
-        <div>
-            <label for="filterStatus" class="visually-hidden">Trạng thái</label>
-            <select id="filterStatus" name="status" class="form-select">
-                <option value="">Mọi trạng thái</option>
-                <option value="0">Nháp</option>
-                <option value="1">Đang xuất bản</option>
-                <option value="2">Đã ẩn</option>
-            </select>
-        </div>
-        @if (Model.IsAdminArea)
-        {
-            <div>
-                <label for="filterInstructor" class="visually-hidden">Giảng viên</label>
-                <select id="filterInstructor" name="instructorId" class="form-select">
-                    <option value="">Mọi giảng viên</option>
-                </select>
-            </div>
-        }
-    </form>
-
-    <div class="cs-table-wrap">
-        <table class="cs-table">
-            <thead>
-                <tr>
-                    <th scope="col">Khóa học</th>
-                    <th scope="col">Danh mục</th>
-                    @if (Model.IsAdminArea)
-                    {
-                        <th scope="col">Giảng viên</th>
-                    }
-                    <th scope="col">Trạng thái</th>
-                    <th scope="col" class="text-end">Bài</th>
-                    <th scope="col" class="text-end">Học viên</th>
-                    <th scope="col">Cập nhật</th>
-                    <th scope="col" class="cs-actions"><span class="visually-hidden">Thao tác</span></th>
-                </tr>
-            </thead>
-            <tbody id="courseRows" aria-live="polite"></tbody>
-        </table>
-    </div>
-    <div id="coursePagination" class="mt-3"></div>
+<div class="cs-page-head">
+    <h1>@Model.Title</h1>
+    <a class="btn btn-primary" href="@Model.AreaBasePath/courses/create"><i class="bi bi-plus-lg" aria-hidden="true"></i> Tạo khóa học</a>
 </div>
 
-<template id="course-row-template">
-    <tr>
-        <td>
-            <div class="cs-table-course">
-                <span class="cs-table-thumb">
-                    <img data-field="thumbnail" alt="" loading="lazy" />
-                </span>
-                <a class="cs-plain-link fw-semibold" data-field="edit-link"><span data-field="title"></span></a>
-            </div>
-        </td>
-        <td data-field="category"></td>
-        <td data-field="instructor"></td>
-        <td><span class="cs-badge" data-field="status"></span></td>
-        <td class="text-end cs-num" data-field="lesson-count"></td>
-        <td class="text-end cs-num" data-field="enrollment-count"></td>
-        <td class="cs-num cs-small" data-field="updated-at"></td>
-        <td class="cs-actions">
-            <a class="btn btn-outline-secondary btn-sm btn-icon" data-field="lessons-link" data-bs-toggle="tooltip"
-               title="Bài giảng" aria-label="Bài giảng"><i class="bi bi-list-ol" aria-hidden="true"></i></a>
-            <a class="btn btn-outline-secondary btn-sm btn-icon" data-field="view-link" data-bs-toggle="tooltip"
-               title="Xem trang khóa học" aria-label="Xem trang khóa học"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
-            <button type="button" class="btn btn-outline-secondary btn-sm btn-icon" data-field="status-button" data-bs-toggle="tooltip"></button>
-            <button type="button" class="btn btn-outline-secondary btn-sm btn-icon" data-field="delete-button" data-bs-toggle="tooltip"
-                    title="Xóa khóa học" aria-label="Xóa khóa học"><i class="bi bi-trash" aria-hidden="true"></i></button>
-        </td>
-    </tr>
-</template>
+<form class="cs-filter-bar" id="courseFilters" role="search" data-area="@areaName">
+    <div class="cs-filter-search">
+        <label for="filterSearch" class="visually-hidden">Tìm theo tên</label>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input id="filterSearch" name="q" type="search" class="form-control" placeholder="Tìm theo tên khóa học" />
+    </div>
+    <div>
+        <label for="filterStatus" class="visually-hidden">Trạng thái</label>
+        <select id="filterStatus" name="status" class="form-select">
+            <option value="">Mọi trạng thái</option>
+            <option value="0">Nháp</option>
+            <option value="1">Đang xuất bản</option>
+            <option value="2">Đã ẩn</option>
+        </select>
+    </div>
+    @if (Model.IsAdminArea)
+    {
+        <div>
+            <label for="filterInstructor" class="visually-hidden">Giảng viên</label>
+            <select id="filterInstructor" name="instructorId" class="form-select">
+                <option value="">Mọi giảng viên</option>
+            </select>
+        </div>
+    }
+</form>
 
-<template id="empty-row-template">
-    <tr><td class="cs-table-empty" data-field="message"></td></tr>
-</template>
+<div id="courseTable" aria-live="polite" aria-busy="true">
+    <p class="cs-muted">Đang tải danh sách khóa học...</p>
+</div>
 
 @section Scripts {
     <script src="~/js/pages/manage/course-actions.js" asp-append-version="true"></script>

@@ -1,90 +1,79 @@
-window.CourseShare = window.CourseShare || {};
+const VIDEO_METADATA_TIMEOUT_MILLISECONDS = 10000;
+const ALLOWED_VIDEO_TYPES = { '.mp4': 'video/mp4', '.webm': 'video/webm' };
+const ALLOWED_IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 
-(function (CourseShare) {
-  'use strict';
+function fileExtensionOf(fileName) {
+  const dotIndex = fileName.lastIndexOf('.');
+  return dotIndex < 0 ? '' : fileName.slice(dotIndex).toLowerCase();
+}
 
-  const METADATA_TIMEOUT_MILLISECONDS = 10000;
-  const VIDEO_TYPES = { '.mp4': 'video/mp4', '.webm': 'video/webm' };
-  const IMAGE_TYPES = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+function checkCommonFileRules(file, allowedTypes, maximumBytes, messages) {
+  const expectedType = allowedTypes[fileExtensionOf(file.name)];
 
-  function extensionOf(fileName) {
-    const dotIndex = fileName.lastIndexOf('.');
-    return dotIndex < 0 ? '' : fileName.slice(dotIndex).toLowerCase();
+  if (!expectedType) {
+    return messages.unsupportedType;
   }
 
-  function checkCommonRules(file, allowedTypes, maximumBytes, messages) {
-    const extension = extensionOf(file.name);
-    const expectedType = allowedTypes[extension];
-
-    if (!expectedType) {
-      return messages.unsupportedType;
-    }
-
-    if (file.type && file.type !== expectedType) {
-      return messages.unsupportedType;
-    }
-
-    if (file.size === 0) {
-      return 'File rỗng.';
-    }
-
-    if (file.size > maximumBytes) {
-      return messages.tooLarge(CourseShare.format.megabytes(maximumBytes), CourseShare.format.megabytes(file.size));
-    }
-
-    return null;
+  if (file.type && file.type !== expectedType) {
+    return messages.unsupportedType;
   }
 
-  function readVideoDuration(file) {
-    return new Promise((resolve, reject) => {
-      const objectUrl = URL.createObjectURL(file);
-      const video = document.createElement('video');
-      video.preload = 'metadata';
+  if (file.size === 0) {
+    return 'File rỗng.';
+  }
 
-      const timerId = window.setTimeout(() => finish(null), METADATA_TIMEOUT_MILLISECONDS);
+  if (file.size > maximumBytes) {
+    return messages.tooLarge(toMegabytes(maximumBytes), toMegabytes(file.size));
+  }
 
-      function finish(durationSeconds) {
-        window.clearTimeout(timerId);
-        video.removeAttribute('src');
-        video.load();
-        URL.revokeObjectURL(objectUrl);
+  return null;
+}
 
-        if (durationSeconds === null || !Number.isFinite(durationSeconds)) {
-          reject(new Error('File video bị lỗi hoặc trình duyệt không đọc được.'));
-        } else {
-          resolve(Math.round(durationSeconds));
-        }
+function readVideoDuration(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const $video = $('<video>', { preload: 'metadata' });
+    const video = $video[0];
+
+    const timerId = window.setTimeout(() => finish(null), VIDEO_METADATA_TIMEOUT_MILLISECONDS);
+
+    function finish(durationSeconds) {
+      window.clearTimeout(timerId);
+      $video.off();
+      video.removeAttribute('src');
+      video.load();
+      URL.revokeObjectURL(objectUrl);
+
+      if (durationSeconds === null || !Number.isFinite(durationSeconds)) {
+        reject(new Error('File video bị lỗi hoặc trình duyệt không đọc được.'));
+      } else {
+        resolve(Math.round(durationSeconds));
       }
-
-      video.addEventListener('loadedmetadata', () => finish(video.duration), { once: true });
-      video.addEventListener('error', () => finish(null), { once: true });
-      video.src = objectUrl;
-    });
-  }
-
-  async function inspectVideo(file, maximumBytes) {
-    const ruleError = checkCommonRules(file, VIDEO_TYPES, maximumBytes, {
-      unsupportedType: 'Chỉ hỗ trợ video MP4 hoặc WebM.',
-      tooLarge: (limit, actual) => 'Video vượt quá ' + limit + 'MB (file của bạn: ' + actual + 'MB).'
-    });
-
-    if (ruleError) {
-      throw new Error(ruleError);
     }
 
-    const durationSeconds = await readVideoDuration(file);
-    return { durationSeconds };
+    $video.one('loadedmetadata', () => finish(video.duration));
+    $video.one('error', () => finish(null));
+    video.src = objectUrl;
+  });
+}
+
+async function inspectVideoFile(file, maximumBytes) {
+  const ruleError = checkCommonFileRules(file, ALLOWED_VIDEO_TYPES, maximumBytes, {
+    unsupportedType: 'Chỉ hỗ trợ video MP4 hoặc WebM.',
+    tooLarge: (limit, actual) => 'Video vượt quá ' + limit + 'MB (file của bạn: ' + actual + 'MB).'
+  });
+
+  if (ruleError) {
+    throw new Error(ruleError);
   }
 
-  function checkImage(file, maximumBytes) {
-    return checkCommonRules(file, IMAGE_TYPES, maximumBytes, {
-      unsupportedType: 'Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.',
-      tooLarge: (limit, actual) => 'Ảnh vượt quá ' + limit + 'MB (file của bạn: ' + actual + 'MB).'
-    });
-  }
+  const durationSeconds = await readVideoDuration(file);
+  return { durationSeconds };
+}
 
-  CourseShare.mediaFile = {
-    inspectVideo,
-    checkImage
-  };
-})(window.CourseShare);
+function checkImageFile(file, maximumBytes) {
+  return checkCommonFileRules(file, ALLOWED_IMAGE_TYPES, maximumBytes, {
+    unsupportedType: 'Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.',
+    tooLarge: (limit, actual) => 'Ảnh vượt quá ' + limit + 'MB (file của bạn: ' + actual + 'MB).'
+  });
+}

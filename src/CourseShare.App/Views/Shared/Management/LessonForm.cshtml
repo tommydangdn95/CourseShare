@@ -9,7 +9,7 @@
 <div id="lessonEditor" data-area-base-path="@Model.AreaBasePath" data-course-id="@Model.CourseId" data-lesson-id="@Model.LessonId">
     <nav aria-label="breadcrumb" class="cs-breadcrumb">
         <a href="@Model.AreaBasePath/courses">Khóa học</a> <span aria-hidden="true">/</span>
-        <a href="@Model.AreaBasePath/courses/@Model.CourseId/lessons" data-field="course-title">Bài giảng</a> <span aria-hidden="true">/</span>
+        <a href="@Model.AreaBasePath/courses/@Model.CourseId/lessons" id="courseTitleLink">Bài giảng</a> <span aria-hidden="true">/</span>
         <span>@Model.Title</span>
     </nav>
 
@@ -17,7 +17,7 @@
         <h1>@Model.Title</h1>
     </div>
 
-    <form id="lessonForm" class="cs-card cs-form-card" novalidate aria-busy="@isEditing.ToString().ToLowerInvariant()">
+    <form id="lessonForm" class="cs-card cs-form-card" data-loading-message="Đang lưu bài giảng..." novalidate aria-busy="@isEditing.ToString().ToLowerInvariant()">
         <div class="cs-form-alert" data-form-alert role="alert" hidden></div>
 
         <div class="row g-4">
@@ -58,17 +58,6 @@
                 <div class="invalid-feedback" data-error-for="video"></div>
                 <p class="cs-small cs-num mt-2" id="videoInfo" aria-live="polite"></p>
                 <input type="hidden" name="durationSeconds" id="durationSeconds" value="0" />
-            </div>
-        </div>
-
-        <div class="cs-upload-progress" id="uploadProgress" hidden>
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <span class="cs-small cs-num" id="uploadProgressText" aria-live="polite"></span>
-                <button type="button" class="btn btn-outline-secondary btn-sm" id="cancelUploadButton">Hủy tải lên</button>
-            </div>
-            <div class="cs-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến trình tải lên"
-                 id="uploadProgressTrack">
-                <div class="cs-progress-bar" id="uploadProgressBar"></div>
             </div>
         </div>
 

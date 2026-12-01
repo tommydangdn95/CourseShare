@@ -1,10 +1,12 @@
-using CourseShare.Service.Dtos.Accounts;
 using Microsoft.AspNetCore.Identity;
 
-namespace CourseShare.App.Infrastructure.Identity;
+namespace CourseShare.Service.Identity;
 
 public static class IdentityErrorFieldMapper
 {
+    public const string EmailFieldName = "Email";
+    public const string CurrentPasswordFieldName = "CurrentPassword";
+
     private const string FormLevelField = "";
     private const string PasswordErrorCodePrefix = "Password";
 
@@ -27,12 +29,12 @@ public static class IdentityErrorFieldMapper
     {
         if (EmailErrorCodes.Contains(errorCode))
         {
-            return nameof(RegisterAccountCommand.Email);
+            return EmailFieldName;
         }
 
         if (errorCode == nameof(IdentityErrorDescriber.PasswordMismatch))
         {
-            return nameof(ChangePasswordCommand.CurrentPassword);
+            return CurrentPasswordFieldName;
         }
 
         return errorCode.StartsWith(PasswordErrorCodePrefix, StringComparison.Ordinal) ? passwordFieldName : FormLevelField;

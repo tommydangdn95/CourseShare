@@ -1,135 +1,87 @@
-window.CourseShare = window.CourseShare || {};
+const FORM_LEVEL_ERROR_KEY = '';
 
-(function (CourseShare) {
-  'use strict';
+function findErrorElement($form, fieldName) {
+  return $form.find('[data-error-for="' + CSS.escape(fieldName) + '"]');
+}
 
-  const FORM_LEVEL_KEY = '';
+function findNamedField($form, fieldName) {
+  return $form.find('[name="' + CSS.escape(fieldName) + '"]').first();
+}
 
-  function findErrorElement(form, fieldName) {
-    return form.querySelector('[data-error-for="' + CSS.escape(fieldName) + '"]');
+function toInputName(key) {
+  return key ? key.charAt(0).toLowerCase() + key.slice(1) : FORM_LEVEL_ERROR_KEY;
+}
+
+function markFieldInvalid($field) {
+  $field.addClass('is-invalid').attr('aria-invalid', 'true');
+}
+
+function markFieldValid($field) {
+  $field.removeClass('is-invalid').removeAttr('aria-invalid');
+}
+
+function clearFieldError($form, field) {
+  findErrorElement($form, field.name).text('');
+  markFieldValid($(field));
+}
+
+function clearFormErrors($form) {
+  $form.find('[data-error-for]').text('');
+  markFieldValid($form.find('.is-invalid'));
+  $form.find('[data-form-alert]').text('').prop('hidden', true);
+}
+
+function showFormLevelMessages($form, messages) {
+  const uniqueMessages = [...new Set(messages)].join(' ');
+  const $alert = $form.find('[data-form-alert]');
+
+  if ($alert.length > 0) {
+    $alert.text(uniqueMessages).prop('hidden', false);
+  } else {
+    showToast(uniqueMessages, 'error');
   }
+}
 
-  function findField(form, fieldName) {
-    return form.querySelector('[name="' + CSS.escape(fieldName) + '"]');
-  }
+function showFormErrors($form, fieldErrors, fallbackMessage) {
+  const formLevelMessages = [];
+  let $firstInvalidField = null;
 
-  function findAlert(form) {
-    return form.querySelector('[data-form-alert]');
-  }
+  Object.entries(fieldErrors || {}).forEach(([key, value]) => {
+    const messages = Array.isArray(value) ? value : [value];
+    const inputName = toInputName(key);
+    const $errorElement = inputName ? findErrorElement($form, inputName) : $();
 
-  function toInputName(key) {
-    return key ? key.charAt(0).toLowerCase() + key.slice(1) : FORM_LEVEL_KEY;
-  }
-
-  function markFieldInvalid(field) {
-    field.classList.add('is-invalid');
-    field.setAttribute('aria-invalid', 'true');
-  }
-
-  function markFieldValid(field) {
-    field.classList.remove('is-invalid');
-    field.removeAttribute('aria-invalid');
-  }
-
-  function clearFieldError(form, field) {
-    const errorElement = findErrorElement(form, field.name);
-    if (errorElement) {
-      errorElement.textContent = '';
-    }
-    markFieldValid(field);
-  }
-
-  function clearErrors(form) {
-    form.querySelectorAll('[data-error-for]').forEach((errorElement) => {
-      errorElement.textContent = '';
-    });
-    form.querySelectorAll('.is-invalid').forEach(markFieldValid);
-
-    const alert = findAlert(form);
-    if (alert) {
-      alert.textContent = '';
-      alert.hidden = true;
-    }
-  }
-
-  function showFormMessages(form, messages) {
-    const uniqueMessages = [...new Set(messages)].join(' ');
-    const alert = findAlert(form);
-
-    if (alert) {
-      alert.textContent = uniqueMessages;
-      alert.hidden = false;
-    } else {
-      CourseShare.toast.show(uniqueMessages, 'error');
-    }
-  }
-
-  function showErrors(form, fieldErrors, fallbackMessage) {
-    const formLevelMessages = [];
-    let firstInvalidField = null;
-
-    Object.entries(fieldErrors || {}).forEach(([key, value]) => {
-      const messages = Array.isArray(value) ? value : [value];
-      const inputName = toInputName(key);
-      const errorElement = inputName ? findErrorElement(form, inputName) : null;
-
-      if (!errorElement) {
-        formLevelMessages.push(...messages);
-        return;
-      }
-
-      errorElement.textContent = messages.join(' ');
-      const field = findField(form, inputName);
-      if (field) {
-        markFieldInvalid(field);
-        firstInvalidField = firstInvalidField || field;
-      }
-    });
-
-    if (formLevelMessages.length === 0 && !firstInvalidField && fallbackMessage) {
-      formLevelMessages.push(fallbackMessage);
+    if ($errorElement.length === 0) {
+      formLevelMessages.push(...messages);
+      return;
     }
 
-    if (formLevelMessages.length > 0) {
-      showFormMessages(form, formLevelMessages);
+    $errorElement.text(messages.join(' '));
+    const $field = findNamedField($form, inputName);
+    if ($field.length > 0) {
+      markFieldInvalid($field);
+      $firstInvalidField = $firstInvalidField || $field;
     }
+  });
 
-    if (firstInvalidField) {
-      firstInvalidField.focus();
-    }
+  if (formLevelMessages.length === 0 && !$firstInvalidField && fallbackMessage) {
+    formLevelMessages.push(fallbackMessage);
   }
 
-  function addSpinner(button) {
-    const spinner = document.createElement('span');
-    spinner.className = 'spinner-border spinner-border-sm cs-button-spinner';
-    spinner.setAttribute('aria-hidden', 'true');
-    button.prepend(spinner);
+  if (formLevelMessages.length > 0) {
+    showFormLevelMessages($form, formLevelMessages);
   }
 
-  function setBusy(form, isBusy) {
-    form.setAttribute('aria-busy', isBusy ? 'true' : 'false');
-
-    form.querySelectorAll('button[type="submit"], button:not([type])').forEach((button) => {
-      button.disabled = isBusy;
-      const spinner = button.querySelector('.cs-button-spinner');
-
-      if (isBusy && !spinner) {
-        addSpinner(button);
-      } else if (!isBusy && spinner) {
-        spinner.remove();
-      }
-    });
+  if ($firstInvalidField) {
+    $firstInvalidField.trigger('focus');
   }
+}
 
-  function isBusy(form) {
-    return form.getAttribute('aria-busy') === 'true';
-  }
+function setFormBusy($form, isBusy) {
+  $form.attr('aria-busy', isBusy ? 'true' : 'false');
+  $form.find('button[type="submit"], button:not([type])').prop('disabled', isBusy);
+}
 
-  CourseShare.formFeedback = {
-    clearErrors,
-    clearFieldError,
-    showErrors,
-    setBusy,
-    isBusy
-  };
-})(window.CourseShare);
+function isFormBusy($form) {
+  return $form.attr('aria-busy') === 'true';
+}

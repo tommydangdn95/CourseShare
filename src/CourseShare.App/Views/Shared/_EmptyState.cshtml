@@ -1,0 +1,9 @@
+@model CourseShare.App.ViewModels.Fragments.EmptyStateViewModel
+
+<div class="cs-empty">
+    <p>@Model.Message</p>
+    @if (Model.ActionText is not null && Model.ActionUrl is not null)
+    {
+        <a class="btn btn-outline-secondary" href="@Model.ActionUrl">@Model.ActionText</a>
+    }
+</div>

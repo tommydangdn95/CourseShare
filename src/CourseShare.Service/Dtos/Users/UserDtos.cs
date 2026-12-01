@@ -7,6 +7,8 @@ public enum UserStatusFilter
     Locked = 2
 }
 
+public sealed record CreateUserCommand(string FullName, string Email, string Role, string Password);
+
 public sealed record UserQuery(string? Search, string? Role, UserStatusFilter Status, int Page);
 
 public sealed record UserListItem(

@@ -2,48 +2,14 @@
     ViewData["Title"] = "Khóa học của tôi";
 }
 
-<div class="container cs-container cs-page" id="myLearning">
+<div class="container cs-container cs-page">
     <div class="cs-page-head">
         <h1>Khóa học của tôi</h1>
     </div>
-
-    <ul class="nav cs-tabs" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active" type="button" role="tab" aria-selected="true" data-status="0">
-                Đang học <span class="cs-num" data-field="learning-count"></span>
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" type="button" role="tab" aria-selected="false" data-status="1">
-                Đã hoàn thành <span class="cs-num" data-field="completed-count"></span>
-            </button>
-        </li>
-    </ul>
-
-    <div id="myCourses" class="cs-learning-list" aria-live="polite"></div>
+    <div id="myLearning" aria-live="polite" aria-busy="true">
+        <p class="cs-muted">Đang tải khóa học của bạn...</p>
+    </div>
 </div>
-
-<template id="my-course-template">
-    <article class="cs-learning-card">
-        <a class="cs-learning-thumb" data-field="course-link" tabindex="-1" aria-hidden="true">
-            <img data-field="thumbnail" alt="" loading="lazy" />
-            <div class="cs-course-thumb-placeholder" data-field="thumbnail-placeholder"><i class="bi bi-play-btn" aria-hidden="true"></i></div>
-        </a>
-        <div class="cs-learning-body">
-            <h2 class="h3 mb-1"><a class="cs-plain-link" data-field="course-link"><span data-field="title"></span></a></h2>
-            <p class="cs-small mb-2"><span data-field="instructor"></span> · Đăng ký ngày <span class="cs-num" data-field="enrolled-at"></span></p>
-            <div class="cs-progress">
-                <div class="cs-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" data-field="progress-track">
-                    <div class="cs-progress-bar" data-field="progress-bar"></div>
-                </div>
-                <span class="cs-progress-text" data-field="progress-text"></span>
-            </div>
-        </div>
-        <div class="cs-learning-action">
-            <a class="btn btn-primary" data-field="learn-link"></a>
-        </div>
-    </article>
-</template>
 
 @section Scripts {
     <script src="~/js/pages/learning/my-learning.js" asp-append-version="true"></script>
