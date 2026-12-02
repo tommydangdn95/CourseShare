@@ -13,18 +13,12 @@ async function onSubmitLessonForm(submitEvent) {
     submitEvent.preventDefault();
     const $lessonForm = $(this);
     const hasNewVideo = $('#Video')[0].files.length > 0;
-    const abortController = hasNewVideo ? new AbortController() : undefined;
     const loadingTitle = hasNewVideo ? 'Đang tải video lên...' : 'Đang lưu bài giảng...';
 
-    const response = await submitAjaxForm($lessonForm, loadingTitle, abortController);
+    const response = await submitAjaxForm($lessonForm, loadingTitle);
     if (response) {
         await notifySuccess(response.message);
         window.location.assign(response.data.redirectUrl);
-        return;
-    }
-
-    if (abortController && abortController.signal.aborted) {
-        notifyError('Đã hủy tải lên', 'Video chưa được lưu. Bạn có thể chọn lại file và tải lên.');
     }
 }
 

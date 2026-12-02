@@ -65,7 +65,7 @@ function sendApiRequest(url, request, dataType = 'json', method = 'POST') {
     return runAjaxRequest(ajaxOptions);
 }
 
-function sendFormRequest(url, formData, abortController) {
+function sendFormRequest(url, formData) {
     const ajaxOptions = {
         url,
         type: 'POST',
@@ -77,44 +77,35 @@ function sendFormRequest(url, formData, abortController) {
         headers: buildRequestHeaders()
     };
 
-    return runAjaxRequest(ajaxOptions, abortController);
+    return runAjaxRequest(ajaxOptions);
 }
 
 function loadHtml(url, request) {
     return sendApiRequest(url, request, 'html', 'GET');
 }
 
-function runAjaxRequest(ajaxOptions, abortController) {
+function runAjaxRequest(ajaxOptions) {
     return new Promise(function (resolve, reject) {
-        const request = $.ajax(ajaxOptions);
-
-        if (abortController) {
-            abortController.signal.onabort = function () {
-                request.abort();
-            };
-        }
-
-        request
+        $.ajax(ajaxOptions)
             .done(function (response) {
                 resolve(response);
             })
-            .fail(function (failedRequest, textStatus) {
+            .fail(function (failedRequest) {
                 if (failedRequest.status === HTTP_STATUS_UNAUTHORIZED) {
                     redirectToLogin();
                     return;
                 }
 
-                reject(createRequestError(failedRequest, textStatus));
+                reject(createRequestError(failedRequest));
             });
     });
 }
 
-function createRequestError(failedRequest, textStatus) {
+function createRequestError(failedRequest) {
     const responseJson = failedRequest.responseJSON || parseJsonOrNull(failedRequest.responseText);
     return {
         xhr: failedRequest,
         status: failedRequest.status,
-        isAborted: textStatus === 'abort',
         message: (responseJson && responseJson.message) || defaultMessageForStatus(failedRequest.status),
         errors: (responseJson && responseJson.errors) || null
     };
@@ -200,23 +191,16 @@ async function confirmAction(title, text, confirmButtonText = 'Đồng ý', isDa
     return result.isConfirmed;
 }
 
-function showLoading(title, onCancel) {
+function showLoading(title) {
     Swal.fire({
         title,
-        text: onCancel ? 'Vui lòng không đóng trang trong lúc tải lên.' : undefined,
         allowOutsideClick: false,
         allowEscapeKey: false,
         showConfirmButton: false,
-        showCancelButton: Boolean(onCancel),
-        cancelButtonText: 'Hủy tải lên',
         customClass: DIALOG_CLASSES,
         buttonsStyling: false,
         didOpen: function () {
             Swal.showLoading();
-        }
-    }).then(function (result) {
-        if (onCancel && result.dismiss === Swal.DismissReason.cancel) {
-            onCancel();
         }
     });
 }
@@ -269,18 +253,16 @@ function focusFirstInvalidField($form) {
     $form.find('.is-invalid').first().trigger('focus');
 }
 
-async function submitAjaxForm($form, loadingTitle, abortController) {
+async function submitAjaxForm($form, loadingTitle) {
     clearFieldErrors($form);
-    if ($.fn.valid && !$form.valid()) {
+    if (!$form.valid()) {
         focusFirstInvalidField($form);
         return null;
     }
 
-    showLoading(loadingTitle, abortController ? function () {
-        abortController.abort();
-    } : null);
+    showLoading(loadingTitle);
     try {
-        const response = await sendFormRequest($form.attr('action'), new FormData($form[0]), abortController);
+        const response = await sendFormRequest($form.attr('action'), new FormData($form[0]));
         closeLoading();
         return response;
     } catch (error) {
@@ -291,10 +273,6 @@ async function submitAjaxForm($form, loadingTitle, abortController) {
 }
 
 function showFormRequestError($form, error) {
-    if (error.isAborted) {
-        return;
-    }
-
     if (showFieldErrors($form, error.errors)) {
         focusFirstInvalidField($form);
         return;
