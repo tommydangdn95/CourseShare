@@ -6,5 +6,6 @@ public class InstructorDetail
     public string FullName { get; set; } = string.Empty;
     public string? Bio { get; set; }
     public string? AvatarUrl { get; set; }
-    public List<CourseCardViewItem> Courses { get; set; } = new();
+    public int CourseCount { get; set; }
+    public CourseGrid CourseGrid { get; set; } = new();
 }

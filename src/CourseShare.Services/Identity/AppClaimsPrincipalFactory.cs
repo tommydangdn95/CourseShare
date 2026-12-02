@@ -18,11 +18,13 @@ public sealed class AppClaimsPrincipalFactory : UserClaimsPrincipalFactory<Appli
     protected override async Task<ClaimsIdentity> GenerateClaimsAsync(ApplicationUser user)
     {
         var identity = await base.GenerateClaimsAsync(user);
-        identity.AddClaim(new Claim(FullNameClaimType, user.FullName));
+        var fullNameClaim = new Claim(FullNameClaimType, user.FullName);
+        identity.AddClaim(fullNameClaim);
 
         if (!string.IsNullOrEmpty(user.AvatarPath))
         {
-            identity.AddClaim(new Claim(AvatarPathClaimType, user.AvatarPath));
+            var avatarPathClaim = new Claim(AvatarPathClaimType, user.AvatarPath);
+            identity.AddClaim(avatarPathClaim);
         }
 
         return identity;

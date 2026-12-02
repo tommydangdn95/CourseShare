@@ -23,26 +23,47 @@ public class DashboardService : IDashboardService
         _categoryRepository = categoryRepository;
     }
 
-    public async Task<AdminDashboardSummary> GetAdminSummaryAsync() =>
-        new()
-        {
-            UserCount = await _userRepository.CountAsync(),
-            StudentCount = await _userRepository.CountByRoleAsync(RoleConst.Student),
-            InstructorCount = await _userRepository.CountByRoleAsync(RoleConst.Instructor),
-            CourseCount = await _courseRepository.CountAsync(null, null),
-            PublishedCourseCount = await _courseRepository.CountAsync(null, CourseStatus.Published),
-            LessonCount = await _lessonRepository.CountAsync(null),
-            EnrollmentCount = await _enrollmentRepository.CountAsync(),
-            CategoryCount = await _categoryRepository.CountAsync()
-        };
+    public async Task<AdminDashboardSummary> GetAdminSummaryAsync()
+    {
+        var userCount = await _userRepository.CountAsync();
+        var studentCount = await _userRepository.CountByRoleAsync(RoleConst.Student);
+        var instructorCount = await _userRepository.CountByRoleAsync(RoleConst.Instructor);
+        var courseCount = await _courseRepository.CountAsync(null, null);
+        var publishedCourseCount = await _courseRepository.CountAsync(null, CourseStatus.Published);
+        var lessonCount = await _lessonRepository.CountAsync(null);
+        var enrollmentCount = await _enrollmentRepository.CountAsync();
+        var categoryCount = await _categoryRepository.CountAsync();
 
-    public async Task<InstructorDashboardSummary> GetInstructorSummaryAsync(Guid instructorId) =>
-        new()
+        var summary = new AdminDashboardSummary
         {
-            CourseCount = await _courseRepository.CountAsync(instructorId, null),
-            PublishedCourseCount = await _courseRepository.CountAsync(instructorId, CourseStatus.Published),
-            DraftCourseCount = await _courseRepository.CountAsync(instructorId, CourseStatus.Draft),
-            LessonCount = await _lessonRepository.CountAsync(instructorId),
-            EnrollmentCount = await _courseRepository.SumEnrollmentsAsync(instructorId)
+            UserCount = userCount,
+            StudentCount = studentCount,
+            InstructorCount = instructorCount,
+            CourseCount = courseCount,
+            PublishedCourseCount = publishedCourseCount,
+            LessonCount = lessonCount,
+            EnrollmentCount = enrollmentCount,
+            CategoryCount = categoryCount
         };
+        return summary;
+    }
+
+    public async Task<InstructorDashboardSummary> GetInstructorSummaryAsync(Guid instructorId)
+    {
+        var courseCount = await _courseRepository.CountAsync(instructorId, null);
+        var publishedCourseCount = await _courseRepository.CountAsync(instructorId, CourseStatus.Published);
+        var draftCourseCount = await _courseRepository.CountAsync(instructorId, CourseStatus.Draft);
+        var lessonCount = await _lessonRepository.CountAsync(instructorId);
+        var enrollmentCount = await _courseRepository.SumEnrollmentsAsync(instructorId);
+
+        var summary = new InstructorDashboardSummary
+        {
+            CourseCount = courseCount,
+            PublishedCourseCount = publishedCourseCount,
+            DraftCourseCount = draftCourseCount,
+            LessonCount = lessonCount,
+            EnrollmentCount = enrollmentCount
+        };
+        return summary;
+    }
 }

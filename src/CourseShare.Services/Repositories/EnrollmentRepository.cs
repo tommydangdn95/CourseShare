@@ -58,23 +58,31 @@ public class EnrollmentRepository : IEnrollmentRepository
         return await _dbContext.SaveChangesAsync() > 0;
     }
 
-    public Task<Enrollment?> GetAsync(Guid userId, Guid courseId) =>
-        _dbContext.Enrollments
+    public Task<Enrollment?> GetAsync(Guid userId, Guid courseId)
+    {
+        return _dbContext.Enrollments
             .FirstOrDefaultAsync(enrollment => enrollment.UserId == userId && enrollment.CourseId == courseId);
+    }
 
-    public Task<Enrollment?> GetIncludingDeletedAsync(Guid userId, Guid courseId) =>
-        _dbContext.Enrollments.IgnoreQueryFilters()
+    public Task<Enrollment?> GetIncludingDeletedAsync(Guid userId, Guid courseId)
+    {
+        return _dbContext.Enrollments.IgnoreQueryFilters()
             .FirstOrDefaultAsync(enrollment => enrollment.UserId == userId && enrollment.CourseId == courseId);
+    }
 
-    public Task<bool> ExistsAsync(Guid userId, Guid courseId) =>
-        _dbContext.Enrollments
+    public Task<bool> ExistsAsync(Guid userId, Guid courseId)
+    {
+        return _dbContext.Enrollments
             .AnyAsync(enrollment => enrollment.UserId == userId && enrollment.CourseId == courseId);
+    }
 
-    public Task<int> CountAsync() =>
-        (from enrollment in _dbContext.Enrollments.AsNoTracking()
-         join course in _dbContext.Courses on enrollment.CourseId equals course.Id
-         select enrollment.Id)
-        .CountAsync();
+    public Task<int> CountAsync()
+    {
+        return (from enrollment in _dbContext.Enrollments.AsNoTracking()
+            join course in _dbContext.Courses on enrollment.CourseId equals course.Id
+            select enrollment.Id)
+            .CountAsync();
+    }
 
     public async Task<EnrollmentCountItem> CountByStatusAsync(Guid userId)
     {
@@ -114,10 +122,12 @@ public class EnrollmentRepository : IEnrollmentRepository
         return query.ToListAsync();
     }
 
-    private IQueryable<Enrollment> PublishedEnrollmentsOf(Guid userId) =>
-        from enrollment in _dbContext.Enrollments.AsNoTracking()
-        where enrollment.UserId == userId
-        join course in _dbContext.Courses on enrollment.CourseId equals course.Id
-        where course.Status == CourseStatus.Published
-        select enrollment;
+    private IQueryable<Enrollment> PublishedEnrollmentsOf(Guid userId)
+    {
+        return from enrollment in _dbContext.Enrollments.AsNoTracking()
+            where enrollment.UserId == userId
+            join course in _dbContext.Courses on enrollment.CourseId equals course.Id
+            where course.Status == CourseStatus.Published
+            select enrollment;
+    }
 }

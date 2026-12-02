@@ -61,7 +61,8 @@ public abstract class LessonManagementControllerBase : ManagementControllerBase
         }
 
         var result = await _lessonService.CreateAsync(model, CurrentUserId, IsAdmin);
-        return ToApiResponse(result, () => new { RedirectUrl = LessonListUrl(model.CourseId) }, StatusCodes.Status201Created);
+        var data = new { RedirectUrl = LessonListUrl(model.CourseId) };
+        return ToApiResponse(result, data, StatusCodes.Status201Created);
     }
 
     [HttpGet("edit/{id:guid}")]
@@ -87,7 +88,8 @@ public abstract class LessonManagementControllerBase : ManagementControllerBase
         }
 
         var result = await _lessonService.UpdateAsync(model, CurrentUserId, IsAdmin);
-        return ToApiResponse(result, () => new { RedirectUrl = LessonListUrl(result.Data) });
+        var data = new { RedirectUrl = LessonListUrl(result.Data) };
+        return ToApiResponse(result, data);
     }
 
     [HttpPost("delete")]
@@ -98,7 +100,8 @@ public abstract class LessonManagementControllerBase : ManagementControllerBase
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _lessonService.DeleteAsync(model, CurrentUserId, IsAdmin));
+        var result = await _lessonService.DeleteAsync(model, CurrentUserId, IsAdmin);
+        return ToApiResponse(result);
     }
 
     [HttpPost("reorder")]
@@ -109,8 +112,12 @@ public abstract class LessonManagementControllerBase : ManagementControllerBase
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _lessonService.ReorderAsync(model, CurrentUserId, IsAdmin));
+        var result = await _lessonService.ReorderAsync(model, CurrentUserId, IsAdmin);
+        return ToApiResponse(result);
     }
 
-    private string LessonListUrl(Guid courseId) => $"{ManagementBasePath}/lesson?courseId={courseId}";
+    private string LessonListUrl(Guid courseId)
+    {
+        return $"{ManagementBasePath}/lesson?courseId={courseId}";
+    }
 }

@@ -22,14 +22,24 @@ public sealed class CategoryController : BaseController
     }
 
     [HttpGet("")]
-    public IActionResult Index() => View();
+    public IActionResult Index()
+    {
+        return View();
+    }
 
     [HttpGet("getlist")]
-    public async Task<IActionResult> GetList(GetListCategory query) =>
-        PartialOrError(await _categoryService.GetListAsync(query), "_ListCategory");
+    public async Task<IActionResult> GetList(GetListCategory query)
+    {
+        var result = await _categoryService.GetListAsync(query);
+        return PartialOrError(result, "_ListCategory");
+    }
 
     [HttpGet("create")]
-    public IActionResult Create() => PartialView(CategoryFormPartial, new CreateCategory());
+    public IActionResult Create()
+    {
+        var model = new CreateCategory();
+        return PartialView(CategoryFormPartial, model);
+    }
 
     [HttpPost("create")]
     public async Task<IActionResult> Create(CreateCategory model)
@@ -44,8 +54,11 @@ public sealed class CategoryController : BaseController
     }
 
     [HttpGet("edit/{id:guid}")]
-    public async Task<IActionResult> Edit(Guid id) =>
-        PartialOrError(await _categoryService.GetForEditAsync(id), CategoryFormPartial);
+    public async Task<IActionResult> Edit(Guid id)
+    {
+        var result = await _categoryService.GetForEditAsync(id);
+        return PartialOrError(result, CategoryFormPartial);
+    }
 
     [HttpPost("edit")]
     public async Task<IActionResult> Edit(UpdateCategory model)

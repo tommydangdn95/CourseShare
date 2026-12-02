@@ -46,7 +46,12 @@ public class AccountService : IAccountService
             return Result.Failed(TooManyFailedAttemptsMessage);
         }
 
-        return signInResult.Succeeded ? Result.Success("Đăng nhập thành công.") : Result.Failed(InvalidCredentialsMessage);
+        if (!signInResult.Succeeded)
+        {
+            return Result.Failed(InvalidCredentialsMessage);
+        }
+
+        return Result.Success("Đăng nhập thành công.");
     }
 
     public async Task<IResult> RegisterAsync(Register model)
@@ -64,25 +69,29 @@ public class AccountService : IAccountService
         var creationResult = await _userRepository.CreateAsync(user, model.Password, RoleConst.Student);
         if (!creationResult.Succeeded)
         {
-            return Result.InvalidFields(IdentityErrorFieldMapper.ToFieldErrors(creationResult.Errors, nameof(Register.Password)));
+            var fieldErrors = IdentityErrorFieldMapper.ToFieldErrors(creationResult.Errors, nameof(Register.Password));
+            return Result.InvalidFields(fieldErrors);
         }
 
-        await _accountRepository.SignInAsync(user, isPersistent: false);
+        await _accountRepository.SignInAsync(user, false);
         return Result.Success("Đăng ký thành công. Chào mừng bạn đến với CourseShare.");
     }
 
-    public Task LogoutAsync() => _accountRepository.SignOutAsync();
+    public async Task LogoutAsync()
+    {
+        await _accountRepository.SignOutAsync();
+    }
 
     public async Task<IResultData<UpdateProfile>> GetProfileAsync(Guid userId)
     {
         var user = await _userRepository.FindByIdAsync(userId);
         if (user is null)
         {
-            return ResultData<UpdateProfile>.From(Result.NotFound(AccountNotFoundMessage));
+            return ResultData<UpdateProfile>.NotFound(AccountNotFoundMessage);
         }
 
         var role = await _userRepository.GetRoleAsync(user) ?? string.Empty;
-        return ResultData<UpdateProfile>.SuccessData(new UpdateProfile
+        var profile = new UpdateProfile
         {
             FullName = user.FullName,
             Bio = user.Bio,
@@ -90,7 +99,8 @@ public class AccountService : IAccountService
             AvatarUrl = MediaUrls.ForAvatar(user.Id, user.AvatarPath),
             RoleLabel = RoleLabelOf(role),
             MaximumImageSizeInMegabytes = _uploadService.MaximumImageSizeInMegabytes
-        });
+        };
+        return ResultData<UpdateProfile>.SuccessData(profile);
     }
 
     public async Task<IResult> UpdateProfileAsync(UpdateProfile model, Guid userId)
@@ -136,13 +146,21 @@ public class AccountService : IAccountService
         var changeResult = await _userRepository.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
         if (!changeResult.Succeeded)
         {
-            return Result.InvalidFields(IdentityErrorFieldMapper.ToFieldErrors(changeResult.Errors, nameof(ChangePassword.NewPassword)));
+            var fieldErrors = IdentityErrorFieldMapper.ToFieldErrors(changeResult.Errors, nameof(ChangePassword.NewPassword));
+            return Result.InvalidFields(fieldErrors);
         }
 
         await _accountRepository.RefreshSignInAsync(user);
         return Result.Success("Đã đổi mật khẩu.");
     }
 
-    public static string RoleLabelOf(string role) =>
-        Enum.TryParse<RoleType>(role, out var roleType) ? EnumHelper.GetDisplayName(roleType) : role;
+    public static string RoleLabelOf(string role)
+    {
+        if (Enum.TryParse<RoleType>(role, out var roleType))
+        {
+            return EnumHelper.GetDisplayName(roleType);
+        }
+
+        return role;
+    }
 }

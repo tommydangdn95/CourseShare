@@ -17,19 +17,31 @@ public sealed class LearningController : BaseController
     }
 
     [HttpGet("")]
-    public IActionResult Index() => View();
+    public IActionResult Index()
+    {
+        return View();
+    }
 
     [HttpGet("getlist")]
-    public async Task<IActionResult> GetList(GetListLearning query) =>
-        PartialOrError(await _learningService.GetListAsync(query, CurrentUserId), "_ListLearning");
+    public async Task<IActionResult> GetList(GetListLearning query)
+    {
+        var result = await _learningService.GetListAsync(query, CurrentUserId);
+        return PartialOrError(result, "_ListLearning");
+    }
 
     [HttpGet("learn/{slug}/{lessonId:guid?}")]
-    public async Task<IActionResult> Learn(string slug) =>
-        ViewOrError(await _learningService.GetCourseAsync(slug, CurrentUserId, IsAdmin));
+    public async Task<IActionResult> Learn(string slug)
+    {
+        var result = await _learningService.GetCourseAsync(slug, CurrentUserId, IsAdmin);
+        return ViewOrError(result);
+    }
 
     [HttpGet("getlesson")]
-    public async Task<IActionResult> GetLesson(GetLearningLesson query) =>
-        PartialOrError(await _learningService.GetLessonAsync(query, CurrentUserId, IsAdmin), "_Lesson");
+    public async Task<IActionResult> GetLesson(GetLearningLesson query)
+    {
+        var result = await _learningService.GetLessonAsync(query, CurrentUserId, IsAdmin);
+        return PartialOrError(result, "_Lesson");
+    }
 
     [HttpPost("complete")]
     public async Task<IActionResult> Complete([FromBody] UpdateLessonProgress model)
@@ -39,7 +51,8 @@ public sealed class LearningController : BaseController
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _learningService.CompleteAsync(model, CurrentUserId));
+        var result = await _learningService.CompleteAsync(model, CurrentUserId);
+        return ToApiResponse(result);
     }
 
     [HttpPost("uncomplete")]
@@ -50,6 +63,7 @@ public sealed class LearningController : BaseController
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _learningService.UncompleteAsync(model, CurrentUserId));
+        var result = await _learningService.UncompleteAsync(model, CurrentUserId);
+        return ToApiResponse(result);
     }
 }

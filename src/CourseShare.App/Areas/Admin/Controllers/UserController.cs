@@ -20,11 +20,17 @@ public sealed class UserController : BaseController
     }
 
     [HttpGet("")]
-    public IActionResult Index() => View(_userService.GetListFilter());
+    public IActionResult Index()
+    {
+        return View(_userService.GetListFilter());
+    }
 
     [HttpGet("getlist")]
-    public async Task<IActionResult> GetList(GetListUser query) =>
-        PartialOrError(await _userService.GetListAsync(query, CurrentUserId), "_ListUser");
+    public async Task<IActionResult> GetList(GetListUser query)
+    {
+        var result = await _userService.GetListAsync(query, CurrentUserId);
+        return PartialOrError(result, "_ListUser");
+    }
 
     [HttpPost("create")]
     public async Task<IActionResult> Create(CreateUser model)
@@ -46,7 +52,8 @@ public sealed class UserController : BaseController
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _userService.ChangeRoleAsync(model, CurrentUserId));
+        var result = await _userService.ChangeRoleAsync(model, CurrentUserId);
+        return ToApiResponse(result);
     }
 
     [HttpPost("lock")]
@@ -57,7 +64,8 @@ public sealed class UserController : BaseController
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _userService.LockAsync(model, CurrentUserId));
+        var result = await _userService.LockAsync(model, CurrentUserId);
+        return ToApiResponse(result);
     }
 
     [HttpPost("unlock")]
@@ -68,6 +76,7 @@ public sealed class UserController : BaseController
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _userService.UnlockAsync(model, CurrentUserId));
+        var result = await _userService.UnlockAsync(model, CurrentUserId);
+        return ToApiResponse(result);
     }
 }

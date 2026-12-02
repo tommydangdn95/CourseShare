@@ -24,13 +24,17 @@ public class LessonProgressRepository : ILessonProgressRepository
         return await _dbContext.SaveChangesAsync() > 0;
     }
 
-    public Task<LessonProgress?> GetIncludingDeletedAsync(Guid userId, Guid lessonId) =>
-        _dbContext.LessonProgresses.IgnoreQueryFilters()
+    public Task<LessonProgress?> GetIncludingDeletedAsync(Guid userId, Guid lessonId)
+    {
+        return _dbContext.LessonProgresses.IgnoreQueryFilters()
             .FirstOrDefaultAsync(progress => progress.UserId == userId && progress.LessonId == lessonId);
+    }
 
-    public Task<List<Guid>> GetCompletedLessonIdsAsync(Guid userId, Guid courseId) =>
-        _dbContext.LessonProgresses.AsNoTracking()
+    public Task<List<Guid>> GetCompletedLessonIdsAsync(Guid userId, Guid courseId)
+    {
+        return _dbContext.LessonProgresses.AsNoTracking()
             .Where(progress => progress.UserId == userId && progress.CourseId == courseId)
             .Select(progress => progress.LessonId)
             .ToListAsync();
+    }
 }

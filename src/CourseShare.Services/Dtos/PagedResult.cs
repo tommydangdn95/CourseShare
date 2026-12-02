@@ -15,5 +15,8 @@ public sealed class PagedResult<TItem>
     public int Page { get; }
     public int RowsPerPage { get; }
 
-    public Paging ToPaging() => Paging.GetPaging(Page, RowsPerPage, TotalCount);
+    public Paging ToPaging()
+    {
+        return Paging.GetPaging(Page, RowsPerPage, TotalCount);
+    }
 }

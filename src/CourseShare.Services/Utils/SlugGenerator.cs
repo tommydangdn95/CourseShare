@@ -8,9 +8,9 @@ public static partial class SlugGenerator
 {
     public const int CategorySlugMaximumLength = 120;
     public const int CourseSlugMaximumLength = 220;
+    public const int FirstDuplicateSuffix = 2;
 
     private const string FallbackSlug = "item";
-    private const int FirstDuplicateSuffix = 2;
     private const int ReservedSuffixLength = 4;
 
     public static string Generate(string text, int maximumLength)
@@ -23,27 +23,28 @@ public static partial class SlugGenerator
         var lowercaseText = text.Trim().ToLowerInvariant().Replace('đ', 'd');
         var textWithoutDiacritics = RemoveDiacritics(lowercaseText);
         var slug = NonAlphanumericCharacters().Replace(textWithoutDiacritics, "-").Trim('-');
+        if (slug.Length <= maximumLength)
+        {
+            return slug;
+        }
 
-        return slug.Length > maximumLength ? slug[..maximumLength].TrimEnd('-') : slug;
+        return slug[..maximumLength].TrimEnd('-');
     }
 
-    public static async Task<string> GenerateUniqueAsync(string text, int maximumLength, Func<string, Task<bool>> slugExistsAsync)
+    public static string CreateBaseSlug(string text, int maximumLength)
     {
         var baseSlug = Generate(text, maximumLength - ReservedSuffixLength);
         if (baseSlug.Length == 0)
         {
-            baseSlug = FallbackSlug;
+            return FallbackSlug;
         }
 
-        var candidateSlug = baseSlug;
-        var suffix = FirstDuplicateSuffix;
-        while (await slugExistsAsync(candidateSlug))
-        {
-            candidateSlug = $"{baseSlug}-{suffix}";
-            suffix++;
-        }
+        return baseSlug;
+    }
 
-        return candidateSlug;
+    public static string AppendSuffix(string baseSlug, int suffix)
+    {
+        return $"{baseSlug}-{suffix}";
     }
 
     private static string RemoveDiacritics(string text)

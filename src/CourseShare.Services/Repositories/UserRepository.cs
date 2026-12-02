@@ -31,19 +31,31 @@ public class UserRepository : IUserRepository
         return await _userManager.AddToRoleAsync(user, role);
     }
 
-    public Task<IdentityResult> UpdateAsync(ApplicationUser user) => _userManager.UpdateAsync(user);
+    public Task<IdentityResult> UpdateAsync(ApplicationUser user)
+    {
+        return _userManager.UpdateAsync(user);
+    }
 
-    public Task<ApplicationUser?> FindByIdAsync(Guid userId) => _userManager.FindByIdAsync(userId.ToString());
+    public Task<ApplicationUser?> FindByIdAsync(Guid userId)
+    {
+        return _userManager.FindByIdAsync(userId.ToString());
+    }
 
-    public Task<ApplicationUser?> FindByEmailAsync(string email) => _userManager.FindByEmailAsync(email);
+    public Task<ApplicationUser?> FindByEmailAsync(string email)
+    {
+        return _userManager.FindByEmailAsync(email);
+    }
 
-    public Task<bool> CheckPasswordAsync(ApplicationUser user, string password) => _userManager.CheckPasswordAsync(user, password);
+    public Task<IdentityResult> ChangePasswordAsync(ApplicationUser user, string currentPassword, string newPassword)
+    {
+        return _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
+    }
 
-    public Task<IdentityResult> ChangePasswordAsync(ApplicationUser user, string currentPassword, string newPassword) =>
-        _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
-
-    public async Task<string?> GetRoleAsync(ApplicationUser user) =>
-        (await _userManager.GetRolesAsync(user)).FirstOrDefault();
+    public async Task<string?> GetRoleAsync(ApplicationUser user)
+    {
+        var roles = await _userManager.GetRolesAsync(user);
+        return roles.FirstOrDefault();
+    }
 
     public async Task<IdentityResult> ChangeRoleAsync(ApplicationUser user, string role)
     {
@@ -106,20 +118,29 @@ public class UserRepository : IUserRepository
         return new PagedResult<UserItem>(items, totalCount, criteria.Page, criteria.RowsPerPage);
     }
 
-    public Task<List<UserItem>> GetListByRolesAsync(IReadOnlyCollection<string> roles) =>
-        SelectItems(UsersInRoles(roles).OrderBy(user => user.FullName)).ToListAsync();
+    public Task<List<UserItem>> GetListByRolesAsync(IReadOnlyCollection<string> roles)
+    {
+        return SelectItems(UsersInRoles(roles).OrderBy(user => user.FullName)).ToListAsync();
+    }
 
-    public Task<UserItem?> GetInRolesAsync(Guid userId, IReadOnlyCollection<string> roles) =>
-        SelectItems(UsersInRoles(roles).Where(user => user.Id == userId)).FirstOrDefaultAsync();
+    public Task<UserItem?> GetInRolesAsync(Guid userId, IReadOnlyCollection<string> roles)
+    {
+        return SelectItems(UsersInRoles(roles).Where(user => user.Id == userId)).FirstOrDefaultAsync();
+    }
 
-    public Task<int> CountAsync() => _dbContext.Users.CountAsync();
+    public Task<int> CountAsync()
+    {
+        return _dbContext.Users.CountAsync();
+    }
 
-    public Task<int> CountByRoleAsync(string role) =>
-        (from userRole in _dbContext.UserRoles
-         join identityRole in _dbContext.Roles on userRole.RoleId equals identityRole.Id
-         where identityRole.Name == role
-         select userRole.UserId)
-        .CountAsync();
+    public Task<int> CountByRoleAsync(string role)
+    {
+        return (from userRole in _dbContext.UserRoles
+            join identityRole in _dbContext.Roles on userRole.RoleId equals identityRole.Id
+            where identityRole.Name == role
+            select userRole.UserId)
+            .CountAsync();
+    }
 
     private IQueryable<ApplicationUser> FilterUsers(GetListUserCriteria criteria)
     {
@@ -157,19 +178,21 @@ public class UserRepository : IUserRepository
             _dbContext.Roles.Any(identityRole => identityRole.Id == userRole.RoleId && roles.Contains(identityRole.Name!))));
     }
 
-    private IQueryable<UserItem> SelectItems(IQueryable<ApplicationUser> users) =>
-        users.Select(user => new UserItem
-        {
-            UserId = user.Id,
-            FullName = user.FullName,
-            Email = user.Email ?? string.Empty,
-            Role = (from userRole in _dbContext.UserRoles
-                    join identityRole in _dbContext.Roles on userRole.RoleId equals identityRole.Id
-                    where userRole.UserId == user.Id
-                    select identityRole.Name).FirstOrDefault() ?? string.Empty,
-            LockoutEnd = user.LockoutEnd,
-            AvatarPath = user.AvatarPath,
-            Bio = user.Bio,
-            CreatedDate = user.CreatedDate
-        });
+    private IQueryable<UserItem> SelectItems(IQueryable<ApplicationUser> users)
+    {
+        return users.Select(user => new UserItem
+            {
+                UserId = user.Id,
+                FullName = user.FullName,
+                Email = user.Email ?? string.Empty,
+                Role = (from userRole in _dbContext.UserRoles
+                        join identityRole in _dbContext.Roles on userRole.RoleId equals identityRole.Id
+                        where userRole.UserId == user.Id
+                        select identityRole.Name).FirstOrDefault() ?? string.Empty,
+                LockoutEnd = user.LockoutEnd,
+                AvatarPath = user.AvatarPath,
+                Bio = user.Bio,
+                CreatedDate = user.CreatedDate
+            });
+    }
 }

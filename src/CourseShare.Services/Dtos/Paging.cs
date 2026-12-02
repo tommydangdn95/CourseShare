@@ -17,10 +17,29 @@ public sealed class Paging
     public int TotalPages { get; }
     public int TotalRecords { get; }
 
-    public bool HasPreviousPage => PageNumber > FirstPage;
-    public bool HasNextPage => PageNumber < TotalPages;
+    public bool HasPreviousPage
+    {
+        get
+        {
+            return PageNumber > FirstPage;
+        }
+    }
 
-    public static Paging Empty => new(FirstPage, 0, 0, 0);
+    public bool HasNextPage
+    {
+        get
+        {
+            return PageNumber < TotalPages;
+        }
+    }
+
+    public static Paging Empty
+    {
+        get
+        {
+            return new(FirstPage, 0, 0, 0);
+        }
+    }
 
     public static Paging GetPaging(int pageNumber, int pageSize, int totalRecords)
     {
@@ -28,5 +47,8 @@ public sealed class Paging
         return new Paging(pageNumber, pageSize, totalPages, totalRecords);
     }
 
-    public static int NormalizePage(int requestedPage) => Math.Max(FirstPage, requestedPage);
+    public static int NormalizePage(int requestedPage)
+    {
+        return Math.Max(FirstPage, requestedPage);
+    }
 }

@@ -1,9 +1,6 @@
 @model LearningCourseList
 @{
-    var isLearningSelected = Model.Status == LearningStatus.Learning;
-    var emptyState = new EmptyState(
-        isLearningSelected ? "Bạn chưa đăng ký khóa học nào." : "Bạn chưa hoàn thành khóa học nào.",
-        "Xem danh sách khóa học", "/course");
+    var isLearningSelected = Model.IsLearningSelected;
 }
 
 <div class="nav cs-tabs" role="tablist">
@@ -19,7 +16,7 @@
 
 @if (Model.Items.Count == 0)
 {
-    <partial name="_EmptyState" model="emptyState" />
+    <partial name="_EmptyState" model="Model.EmptyState" />
 }
 else
 {

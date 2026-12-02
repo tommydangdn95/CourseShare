@@ -36,6 +36,8 @@ public class FileStorageRepository : IFileStorageRepository
         return isInsideRoot && File.Exists(physicalPath) ? physicalPath : null;
     }
 
-    private string ToPhysicalPath(string relativePath) =>
-        Path.GetFullPath(Path.Combine(_options.RootPath, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+    private string ToPhysicalPath(string relativePath)
+    {
+        return Path.GetFullPath(Path.Combine(_options.RootPath, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+    }
 }

@@ -14,17 +14,33 @@ public static class FileSignatures
     private static readonly byte[] RiffMarker = "RIFF"u8.ToArray();
     private static readonly byte[] WebpMarker = "WEBP"u8.ToArray();
 
-    public static bool IsMp4(byte[] header) => HasBytesAt(header, Mp4BoxTypeOffset, Mp4BoxType);
+    public static bool IsMp4(byte[] header)
+    {
+        return HasBytesAt(header, Mp4BoxTypeOffset, Mp4BoxType);
+    }
 
-    public static bool IsWebm(byte[] header) => HasBytesAt(header, 0, WebmMagicNumber);
+    public static bool IsWebm(byte[] header)
+    {
+        return HasBytesAt(header, 0, WebmMagicNumber);
+    }
 
-    public static bool IsJpeg(byte[] header) => HasBytesAt(header, 0, JpegMagicNumber);
+    public static bool IsJpeg(byte[] header)
+    {
+        return HasBytesAt(header, 0, JpegMagicNumber);
+    }
 
-    public static bool IsPng(byte[] header) => HasBytesAt(header, 0, PngMagicNumber);
+    public static bool IsPng(byte[] header)
+    {
+        return HasBytesAt(header, 0, PngMagicNumber);
+    }
 
-    public static bool IsWebp(byte[] header) =>
-        HasBytesAt(header, 0, RiffMarker) && HasBytesAt(header, WebpMarkerOffset, WebpMarker);
+    public static bool IsWebp(byte[] header)
+    {
+        return HasBytesAt(header, 0, RiffMarker) && HasBytesAt(header, WebpMarkerOffset, WebpMarker);
+    }
 
-    private static bool HasBytesAt(byte[] header, int offset, byte[] expected) =>
-        header.Length >= offset + expected.Length && header.AsSpan(offset, expected.Length).SequenceEqual(expected);
+    private static bool HasBytesAt(byte[] header, int offset, byte[] expected)
+    {
+        return header.Length >= offset + expected.Length && header.AsSpan(offset, expected.Length).SequenceEqual(expected);
+    }
 }

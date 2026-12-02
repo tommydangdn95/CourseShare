@@ -1,7 +1,4 @@
 @model HomePage
-@{
-    var emptyCatalog = new EmptyState("Chưa có khóa học nào được xuất bản.", "Xem danh sách khóa học", "/course");
-}
 
 <div class="container cs-container">
     <p class="cs-small mb-2">Hiện có <strong class="cs-num">@DisplayFormat.Number(Model.PublishedCourseCount)</strong> khóa học đang mở.</p>
@@ -13,13 +10,13 @@
     </div>
 </div>
 
-@if (Model.RecentlyViewedCourses.Count > 0)
+@if (Model.RecentlyViewedCourses.Courses.Count > 0)
 {
     <section class="container cs-container cs-section">
         <div class="cs-section-head">
             <h2>Bạn vừa xem</h2>
         </div>
-        <partial name="_CourseGrid" model="new CourseGrid(Model.RecentlyViewedCourses, emptyCatalog)" />
+        <partial name="_CourseGrid" model="Model.RecentlyViewedCourses" />
     </section>
 }
 
@@ -28,7 +25,7 @@
         <h2>Khóa học mới</h2>
         <a href="/course?sortOrder=Newest">Xem tất cả</a>
     </div>
-    <partial name="_CourseGrid" model="new CourseGrid(Model.NewestCourses, emptyCatalog)" />
+    <partial name="_CourseGrid" model="Model.NewestCourses" />
 </section>
 
 <section class="container cs-container cs-section">
@@ -36,5 +33,5 @@
         <h2>Nhiều học viên nhất</h2>
         <a href="/course?sortOrder=MostPopular">Xem tất cả</a>
     </div>
-    <partial name="_CourseGrid" model="new CourseGrid(Model.PopularCourses, emptyCatalog)" />
+    <partial name="_CourseGrid" model="Model.PopularCourses" />
 </section>

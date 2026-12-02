@@ -11,16 +11,56 @@ public static class VietnameseModelBindingMessages
 
     public static void Apply(DefaultModelBindingMessageProvider provider)
     {
-        provider.SetAttemptedValueIsInvalidAccessor((attemptedValue, fieldName) => InvalidValue);
-        provider.SetNonPropertyAttemptedValueIsInvalidAccessor(attemptedValue => InvalidValue);
-        provider.SetUnknownValueIsInvalidAccessor(fieldName => InvalidValue);
-        provider.SetNonPropertyUnknownValueIsInvalidAccessor(() => InvalidValue);
-        provider.SetValueIsInvalidAccessor(attemptedValue => InvalidValue);
-        provider.SetValueMustBeANumberAccessor(fieldName => NumberRequired);
-        provider.SetNonPropertyValueMustBeANumberAccessor(() => NumberRequired);
-        provider.SetMissingBindRequiredValueAccessor(fieldName => ValueRequired);
-        provider.SetMissingKeyOrValueAccessor(() => ValueRequired);
-        provider.SetValueMustNotBeNullAccessor(fieldName => ValueRequired);
-        provider.SetMissingRequestBodyRequiredValueAccessor(() => BodyRequired);
+        provider.SetAttemptedValueIsInvalidAccessor(InvalidValueForField);
+        provider.SetNonPropertyAttemptedValueIsInvalidAccessor(InvalidValueFor);
+        provider.SetUnknownValueIsInvalidAccessor(InvalidValueFor);
+        provider.SetNonPropertyUnknownValueIsInvalidAccessor(InvalidValueMessage);
+        provider.SetValueIsInvalidAccessor(InvalidValueFor);
+        provider.SetValueMustBeANumberAccessor(NumberRequiredFor);
+        provider.SetNonPropertyValueMustBeANumberAccessor(NumberRequiredMessage);
+        provider.SetMissingBindRequiredValueAccessor(ValueRequiredFor);
+        provider.SetMissingKeyOrValueAccessor(ValueRequiredMessage);
+        provider.SetValueMustNotBeNullAccessor(ValueRequiredFor);
+        provider.SetMissingRequestBodyRequiredValueAccessor(BodyRequiredMessage);
+    }
+
+    private static string InvalidValueForField(string attemptedValue, string fieldName)
+    {
+        return InvalidValue;
+    }
+
+    private static string InvalidValueFor(string value)
+    {
+        return InvalidValue;
+    }
+
+    private static string InvalidValueMessage()
+    {
+        return InvalidValue;
+    }
+
+    private static string NumberRequiredFor(string fieldName)
+    {
+        return NumberRequired;
+    }
+
+    private static string NumberRequiredMessage()
+    {
+        return NumberRequired;
+    }
+
+    private static string ValueRequiredFor(string fieldName)
+    {
+        return ValueRequired;
+    }
+
+    private static string ValueRequiredMessage()
+    {
+        return ValueRequired;
+    }
+
+    private static string BodyRequiredMessage()
+    {
+        return BodyRequired;
     }
 }

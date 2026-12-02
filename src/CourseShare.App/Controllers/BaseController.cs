@@ -10,17 +10,51 @@ namespace CourseShare.App.Controllers;
 
 public abstract class BaseController : Controller
 {
-    protected Guid CurrentUserId =>
-        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
-            ? userId
-            : throw new UnauthorizedAccessException();
+    protected const string HomeUrl = "/";
 
-    protected Guid? CurrentUserIdOrNull =>
-        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : null;
+    protected Guid CurrentUserId
+    {
+        get
+        {
+            var userId = CurrentUserIdOrNull;
+            if (!userId.HasValue)
+            {
+                throw new UnauthorizedAccessException();
+            }
 
-    protected bool IsAdmin => User.IsInRole(RoleConst.Admin);
+            return userId.Value;
+        }
+    }
 
-    protected bool IsStudent => User.IsInRole(RoleConst.Student);
+    protected Guid? CurrentUserIdOrNull
+    {
+        get
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (Guid.TryParse(userIdClaim, out var userId))
+            {
+                return userId;
+            }
+
+            return null;
+        }
+    }
+
+    protected bool IsAdmin
+    {
+        get
+        {
+            return User.IsInRole(RoleConst.Admin);
+        }
+    }
+
+    protected bool IsStudent
+    {
+        get
+        {
+            return User.IsInRole(RoleConst.Student);
+        }
+    }
 
     protected IActionResult ToApiResponse(IResult result, int successStatusCode = StatusCodes.Status200OK)
     {
@@ -29,70 +63,133 @@ public abstract class BaseController : Controller
             return ErrorResponse(result);
         }
 
-        return StatusCode(successStatusCode, new ApiCommandResponse
+        var response = new ApiCommandResponse
         {
             IsSuccess = true,
             Message = result.Message,
             StatusCode = successStatusCode
-        });
+        };
+        return StatusCode(successStatusCode, response);
     }
 
-    protected IActionResult ToApiResponse<TData>(IResultData<TData> result, int successStatusCode = StatusCodes.Status200OK) =>
-        result.IsSuccess ? DataResponse(result.Message, result.Data, successStatusCode) : ErrorResponse(result);
+    protected IActionResult ToApiResponse<TData>(IResultData<TData> result, int successStatusCode = StatusCodes.Status200OK)
+    {
+        if (!result.IsSuccess)
+        {
+            return ErrorResponse(result);
+        }
 
-    protected IActionResult ToApiResponse<TData>(IResult result, Func<TData> dataFactory,
-        int successStatusCode = StatusCodes.Status200OK) =>
-        result.IsSuccess ? DataResponse(result.Message, dataFactory(), successStatusCode) : ErrorResponse(result);
+        return DataResponse(result.Message, result.Data, successStatusCode);
+    }
 
-    protected IActionResult DataResponse<TData>(string message, TData data, int statusCode = StatusCodes.Status200OK) =>
-        StatusCode(statusCode, new ApiCommandDataResponse<TData>
+    protected IActionResult ToApiResponse<TData>(IResult result, TData data, int successStatusCode = StatusCodes.Status200OK)
+    {
+        if (!result.IsSuccess)
+        {
+            return ErrorResponse(result);
+        }
+
+        return DataResponse(result.Message, data, successStatusCode);
+    }
+
+    protected IActionResult DataResponse<TData>(string message, TData data, int statusCode = StatusCodes.Status200OK)
+    {
+        var response = new ApiCommandDataResponse<TData>
         {
             IsSuccess = true,
             Message = message,
             StatusCode = statusCode,
             Data = data
-        });
+        };
+        return StatusCode(statusCode, response);
+    }
 
     protected IActionResult InvalidModelResponse()
     {
-        var errors = ModelState
-            .Where(entry => entry.Value is { Errors.Count: > 0 })
-            .ToDictionary(entry => entry.Key, entry => FirstMessageOf(entry.Value!.Errors));
+        var errors = new Dictionary<string, string>();
+        foreach (var entry in ModelState)
+        {
+            if (entry.Value.Errors.Count > 0)
+            {
+                errors[entry.Key] = FirstMessageOf(entry.Value.Errors);
+            }
+        }
 
-        return ErrorResponse(Result.InvalidFields(errors));
+        var result = Result.InvalidFields(errors);
+        return ErrorResponse(result);
     }
 
     protected IActionResult ErrorResponse(IResult result)
     {
         var statusCode = StatusCodeFor(result.ErrorType);
-        return StatusCode(statusCode, new ApiErrorResponse
+        var response = new ApiErrorResponse
         {
             IsSuccess = false,
             Message = result.Message,
             StatusCode = statusCode,
             Errors = result.Errors.Count == 0 ? null : result.Errors
-        });
+        };
+        return StatusCode(statusCode, response);
     }
 
-    protected IActionResult PartialOrError<TModel>(IResultData<TModel> result, string partialViewName) =>
-        result.IsSuccess ? PartialView(partialViewName, result.Data) : ErrorResponse(result);
-
-    protected IActionResult ViewOrError<TModel>(IResultData<TModel> result, string? viewName = null) =>
-        result.IsSuccess ? View(viewName, result.Data) : StatusCode(StatusCodeFor(result.ErrorType));
-
-    protected string LocalUrlOrHome(string? returnUrl) =>
-        !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl) ? returnUrl : "/";
-
-    private static string FirstMessageOf(ModelErrorCollection errors) =>
-        errors.Select(error => error.ErrorMessage).FirstOrDefault(message => !string.IsNullOrEmpty(message))
-            ?? Result.InvalidDataMessage;
-
-    private static int StatusCodeFor(ResultErrorType errorType) => errorType switch
+    protected IActionResult PartialOrError<TModel>(IResultData<TModel> result, string partialViewName)
     {
-        ResultErrorType.None => StatusCodes.Status200OK,
-        ResultErrorType.NotFound => StatusCodes.Status404NotFound,
-        ResultErrorType.Forbidden => StatusCodes.Status403Forbidden,
-        ResultErrorType.Conflict => StatusCodes.Status409Conflict,
-        _ => StatusCodes.Status400BadRequest
-    };
+        if (!result.IsSuccess)
+        {
+            return ErrorResponse(result);
+        }
+
+        return PartialView(partialViewName, result.Data);
+    }
+
+    protected IActionResult ViewOrError<TModel>(IResultData<TModel> result, string? viewName = null)
+    {
+        if (!result.IsSuccess)
+        {
+            var statusCode = StatusCodeFor(result.ErrorType);
+            return StatusCode(statusCode);
+        }
+
+        return View(viewName, result.Data);
+    }
+
+    protected string LocalUrlOrHome(string? returnUrl)
+    {
+        if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+        {
+            return returnUrl;
+        }
+
+        return HomeUrl;
+    }
+
+    private static string FirstMessageOf(ModelErrorCollection errors)
+    {
+        foreach (var error in errors)
+        {
+            if (!string.IsNullOrEmpty(error.ErrorMessage))
+            {
+                return error.ErrorMessage;
+            }
+        }
+
+        return Result.InvalidDataMessage;
+    }
+
+    private static int StatusCodeFor(ResultErrorType errorType)
+    {
+        switch (errorType)
+        {
+            case ResultErrorType.None:
+                return StatusCodes.Status200OK;
+            case ResultErrorType.NotFound:
+                return StatusCodes.Status404NotFound;
+            case ResultErrorType.Forbidden:
+                return StatusCodes.Status403Forbidden;
+            case ResultErrorType.Conflict:
+                return StatusCodes.Status409Conflict;
+            default:
+                return StatusCodes.Status400BadRequest;
+        }
+    }
 }

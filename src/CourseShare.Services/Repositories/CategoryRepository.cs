@@ -43,21 +43,31 @@ public class CategoryRepository : ICategoryRepository
         return affectedRows > 0;
     }
 
-    public Task<Category?> GetByIdAsync(Guid categoryId) =>
-        _dbContext.Categories.FirstOrDefaultAsync(category => category.Id == categoryId);
+    public Task<Category?> GetByIdAsync(Guid categoryId)
+    {
+        return _dbContext.Categories.FirstOrDefaultAsync(category => category.Id == categoryId);
+    }
 
-    public Task<bool> ExistsAsync(Guid categoryId) =>
-        _dbContext.Categories.AnyAsync(category => category.Id == categoryId);
+    public Task<bool> ExistsAsync(Guid categoryId)
+    {
+        return _dbContext.Categories.AnyAsync(category => category.Id == categoryId);
+    }
 
-    public Task<bool> NameExistsAsync(string name, Guid? excludedCategoryId) =>
-        _dbContext.Categories.AnyAsync(category => category.Name == name && category.Id != excludedCategoryId);
+    public Task<bool> NameExistsAsync(string name, Guid? excludedCategoryId)
+    {
+        return _dbContext.Categories.AnyAsync(category => category.Name == name && category.Id != excludedCategoryId);
+    }
 
-    public Task<bool> SlugExistsAsync(string slug, Guid? excludedCategoryId) =>
-        _dbContext.Categories.IgnoreQueryFilters()
+    public Task<bool> SlugExistsAsync(string slug, Guid? excludedCategoryId)
+    {
+        return _dbContext.Categories.IgnoreQueryFilters()
             .AnyAsync(category => category.Slug == slug && category.Id != excludedCategoryId);
+    }
 
-    public Task<int> CountAsync() =>
-        _dbContext.Categories.CountAsync();
+    public Task<int> CountAsync()
+    {
+        return _dbContext.Categories.CountAsync();
+    }
 
     public async Task<PagedResult<CategoryItem>> GetListAsync(GetListCategoryCriteria criteria)
     {
@@ -80,22 +90,26 @@ public class CategoryRepository : ICategoryRepository
         return new PagedResult<CategoryItem>(items, totalCount, criteria.Page, criteria.RowsPerPage);
     }
 
-    public Task<List<CategoryItem>> GetAllAsync() =>
-        SelectItems(_dbContext.Categories.AsNoTracking()
-                .OrderBy(category => category.DisplayOrder)
-                .ThenBy(category => category.Name))
+    public Task<List<CategoryItem>> GetAllAsync()
+    {
+        return SelectItems(_dbContext.Categories.AsNoTracking()
+            .OrderBy(category => category.DisplayOrder)
+            .ThenBy(category => category.Name))
             .ToListAsync();
+    }
 
-    private IQueryable<CategoryItem> SelectItems(IQueryable<Category> categories) =>
-        categories.Select(category => new CategoryItem
-        {
-            CategoryId = category.Id,
-            Name = category.Name,
-            Slug = category.Slug,
-            Description = category.Description,
-            DisplayOrder = category.DisplayOrder,
-            CourseCount = _dbContext.Courses.Count(course => course.CategoryId == category.Id),
-            PublishedCourseCount = _dbContext.Courses
-                .Count(course => course.CategoryId == category.Id && course.Status == CourseStatus.Published)
-        });
+    private IQueryable<CategoryItem> SelectItems(IQueryable<Category> categories)
+    {
+        return categories.Select(category => new CategoryItem
+            {
+                CategoryId = category.Id,
+                Name = category.Name,
+                Slug = category.Slug,
+                Description = category.Description,
+                DisplayOrder = category.DisplayOrder,
+                CourseCount = _dbContext.Courses.Count(course => course.CategoryId == category.Id),
+                PublishedCourseCount = _dbContext.Courses
+                    .Count(course => course.CategoryId == category.Id && course.Status == CourseStatus.Published)
+            });
+    }
 }

@@ -26,15 +26,21 @@ public class UserService : IUserService
 
     public UserListFilter GetListFilter()
     {
-        var roleOptions = RoleConst.All.Select(role => new SelectListItem(AccountService.RoleLabelOf(role), role)).ToList();
-        roleOptions.Insert(0, new SelectListItem("Tất cả vai trò", string.Empty));
+        var roleOptions = CreateRoleOptions(RoleConst.All);
+        var allRolesOption = new SelectListItem("Tất cả vai trò", string.Empty);
+        roleOptions.Insert(0, allRolesOption);
 
-        return new UserListFilter
+        var createUser = new CreateUser
+        {
+            RoleOptions = CreateRoleOptions(RoleConst.Assignable)
+        };
+        var filter = new UserListFilter
         {
             RoleOptions = roleOptions,
             StatusOptions = EnumHelper.ToSelectList<UserStatusFilter>(),
-            CreateUser = new CreateUser { RoleOptions = AssignableRoleOptions() }
+            CreateUser = createUser
         };
+        return filter;
     }
 
     public async Task<IResultData<UserList>> GetListAsync(GetListUser query, Guid currentUserId)
@@ -49,18 +55,19 @@ public class UserService : IUserService
         };
 
         var pagedUsers = await _userRepository.GetListAsync(criteria);
-        return ResultData<UserList>.SuccessData(new UserList
+        var userList = new UserList
         {
             Items = pagedUsers.Items.Select(user => ToViewItem(user, currentUserId)).ToList(),
             Paging = pagedUsers.ToPaging()
-        });
+        };
+        return ResultData<UserList>.SuccessData(userList);
     }
 
     public async Task<IResultData<Guid>> CreateAsync(CreateUser model, Guid currentUserId)
     {
         if (!RoleConst.Assignable.Contains(model.Role))
         {
-            return ResultData<Guid>.From(Result.InvalidField(nameof(CreateUser.Role), "Vai trò không hợp lệ."));
+            return ResultData<Guid>.InvalidField(nameof(CreateUser.Role), "Vai trò không hợp lệ.");
         }
 
         var email = model.Email.Trim();
@@ -77,8 +84,8 @@ public class UserService : IUserService
         var creationResult = await _userRepository.CreateAsync(user, model.Password, model.Role);
         if (!creationResult.Succeeded)
         {
-            return ResultData<Guid>.From(Result.InvalidFields(
-                IdentityErrorFieldMapper.ToFieldErrors(creationResult.Errors, nameof(CreateUser.Password))));
+            var fieldErrors = IdentityErrorFieldMapper.ToFieldErrors(creationResult.Errors, nameof(CreateUser.Password));
+            return ResultData<Guid>.InvalidFields(fieldErrors);
         }
 
         return ResultData<Guid>.SuccessData("Đã thêm người dùng.", user.Id);
@@ -133,31 +140,51 @@ public class UserService : IUserService
     {
         if (userId == currentUserId)
         {
-            return ResultData<ApplicationUser>.From(Result.Failed(selfMessage));
+            return ResultData<ApplicationUser>.Failed(selfMessage);
         }
 
         var user = await _userRepository.FindByIdAsync(userId);
         if (user is null)
         {
-            return ResultData<ApplicationUser>.From(Result.NotFound(UserNotFoundMessage));
+            return ResultData<ApplicationUser>.NotFound(UserNotFoundMessage);
         }
 
         var role = await _userRepository.GetRoleAsync(user);
-        return role == RoleConst.Admin
-            ? ResultData<ApplicationUser>.From(Result.Forbidden(adminMessage))
-            : ResultData<ApplicationUser>.SuccessData(user);
+        if (role == RoleConst.Admin)
+        {
+            return ResultData<ApplicationUser>.Forbidden(adminMessage);
+        }
+
+        return ResultData<ApplicationUser>.SuccessData(user);
     }
 
-    private static IResult ToResult(IdentityResult identityResult, string successMessage) =>
-        identityResult.Succeeded
-            ? Result.Success(successMessage)
-            : Result.Failed(identityResult.Errors.FirstOrDefault()?.Description ?? "Không lưu được thay đổi.");
+    private static IResult ToResult(IdentityResult identityResult, string successMessage)
+    {
+        if (identityResult.Succeeded)
+        {
+            return Result.Success(successMessage);
+        }
 
-    private static List<SelectListItem> AssignableRoleOptions() =>
-        RoleConst.Assignable.Select(role => new SelectListItem(AccountService.RoleLabelOf(role), role)).ToList();
+        var errorMessage = identityResult.Errors.FirstOrDefault()?.Description ?? "Không lưu được thay đổi.";
+        return Result.Failed(errorMessage);
+    }
 
-    private static UserViewItem ToViewItem(UserItem user, Guid currentUserId) =>
-        new()
+    private static List<SelectListItem> CreateRoleOptions(IReadOnlyList<string> roles)
+    {
+        var options = new List<SelectListItem>();
+        foreach (var role in roles)
+        {
+            var roleLabel = AccountService.RoleLabelOf(role);
+            var option = new SelectListItem(roleLabel, role);
+            options.Add(option);
+        }
+
+        return options;
+    }
+
+    private static UserViewItem ToViewItem(UserItem user, Guid currentUserId)
+    {
+        var userViewItem = new UserViewItem
         {
             UserId = user.UserId,
             FullName = user.FullName,
@@ -169,4 +196,6 @@ public class UserService : IUserService
             AvatarUrl = MediaUrls.ForAvatar(user.UserId, user.AvatarPath),
             CreatedDate = user.CreatedDate
         };
+        return userViewItem;
+    }
 }

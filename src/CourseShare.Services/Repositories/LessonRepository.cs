@@ -62,17 +62,22 @@ public class LessonRepository : ILessonRepository
         return await _dbContext.SaveChangesAsync() >= 0;
     }
 
-    public Task<Lesson?> GetByIdAsync(Guid lessonId) =>
-        _dbContext.Lessons.FirstOrDefaultAsync(lesson => lesson.Id == lessonId);
+    public Task<Lesson?> GetByIdAsync(Guid lessonId)
+    {
+        return _dbContext.Lessons.FirstOrDefaultAsync(lesson => lesson.Id == lessonId);
+    }
 
-    public Task<List<Lesson>> GetTrackedByCourseAsync(Guid courseId) =>
-        _dbContext.Lessons
+    public Task<List<Lesson>> GetTrackedByCourseAsync(Guid courseId)
+    {
+        return _dbContext.Lessons
             .Where(lesson => lesson.CourseId == courseId)
             .OrderBy(lesson => lesson.OrderIndex)
             .ToListAsync();
+    }
 
-    public Task<List<LessonItem>> GetListByCourseAsync(Guid courseId) =>
-        _dbContext.Lessons.AsNoTracking()
+    public Task<List<LessonItem>> GetListByCourseAsync(Guid courseId)
+    {
+        return _dbContext.Lessons.AsNoTracking()
             .Where(lesson => lesson.CourseId == courseId)
             .OrderBy(lesson => lesson.OrderIndex)
             .Select(lesson => new LessonItem
@@ -86,11 +91,14 @@ public class LessonRepository : ILessonRepository
                 OrderIndex = lesson.OrderIndex
             })
             .ToListAsync();
+    }
 
-    public async Task<int> GetMaxOrderIndexAsync(Guid courseId) =>
-        await _dbContext.Lessons
+    public async Task<int> GetMaxOrderIndexAsync(Guid courseId)
+    {
+        return await _dbContext.Lessons
             .Where(lesson => lesson.CourseId == courseId)
             .MaxAsync(lesson => (int?)lesson.OrderIndex) ?? 0;
+    }
 
     public Task<int> CountAsync(Guid? instructorId)
     {

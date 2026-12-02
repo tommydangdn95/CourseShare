@@ -18,9 +18,16 @@ public sealed class HomeController : BaseController
     }
 
     [HttpGet("")]
-    public IActionResult Index() => View();
+    public IActionResult Index()
+    {
+        return View();
+    }
 
     [HttpGet("getlist")]
-    public async Task<IActionResult> GetList() =>
-        PartialView("_HomeSections", await _catalogService.GetHomeAsync(_recentlyViewedCourses.GetCourseIds()));
+    public async Task<IActionResult> GetList()
+    {
+        var recentlyViewedCourseIds = _recentlyViewedCourses.GetCourseIds();
+        var model = await _catalogService.GetHomeAsync(recentlyViewedCourseIds);
+        return PartialView("_HomeSections", model);
+    }
 }

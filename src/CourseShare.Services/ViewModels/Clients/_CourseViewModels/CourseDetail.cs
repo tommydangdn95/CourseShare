@@ -24,6 +24,19 @@ public class CourseDetail
     public DateTime? PublishedDate { get; set; }
     public List<CourseLessonOutline> Lessons { get; set; } = new();
 
-    public string LevelLabel => EnumHelper.GetDisplayName(Level);
-    public string StatusLabel => EnumHelper.GetDisplayName(Status);
+    public string LevelLabel
+    {
+        get
+        {
+            return EnumHelper.GetDisplayName(Level);
+        }
+    }
+
+    public string StatusLabel
+    {
+        get
+        {
+            return EnumHelper.GetDisplayName(Status);
+        }
+    }
 }

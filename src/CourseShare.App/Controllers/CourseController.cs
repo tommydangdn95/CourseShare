@@ -19,16 +19,25 @@ public sealed class CourseController : BaseController
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index() =>
-        View(await _catalogService.GetFilterAsync());
+    public async Task<IActionResult> Index()
+    {
+        var model = await _catalogService.GetFilterAsync();
+        return View(model);
+    }
 
     [HttpGet("getlist")]
-    public async Task<IActionResult> GetList(GetListCatalogCourse query) =>
-        PartialOrError(await _catalogService.GetListAsync(query), "_ListCourse");
+    public async Task<IActionResult> GetList(GetListCatalogCourse query)
+    {
+        var result = await _catalogService.GetListAsync(query);
+        return PartialOrError(result, "_ListCourse");
+    }
 
     [HttpGet("detail/{slug}")]
-    public async Task<IActionResult> Detail(string slug) =>
-        ViewOrError(await GetDetailAsync(slug));
+    public async Task<IActionResult> Detail(string slug)
+    {
+        var result = await GetDetailAsync(slug);
+        return ViewOrError(result);
+    }
 
     [HttpGet("getdetail")]
     public async Task<IActionResult> GetDetail(string slug)
@@ -42,6 +51,8 @@ public sealed class CourseController : BaseController
         return PartialOrError(result, "_CourseDetail");
     }
 
-    private Task<IResultData<CourseDetailPage>> GetDetailAsync(string slug) =>
-        _catalogService.GetDetailAsync(slug, CurrentUserIdOrNull, IsAdmin, IsStudent);
+    private Task<IResultData<CourseDetailPage>> GetDetailAsync(string slug)
+    {
+        return _catalogService.GetDetailAsync(slug, CurrentUserIdOrNull, IsAdmin, IsStudent);
+    }
 }

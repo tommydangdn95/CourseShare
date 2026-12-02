@@ -21,19 +21,46 @@ public class Result : IResult
     public ResultErrorType ErrorType { get; }
     public IReadOnlyDictionary<string, string> Errors { get; }
 
-    public static Result Success(string message = "") => new(true, message, ResultErrorType.None, null);
+    public static Result Success(string message = "")
+    {
+        return new Result(true, message, ResultErrorType.None, null);
+    }
 
-    public static Result Failed(string message) => new(false, message, ResultErrorType.BusinessRule, null);
+    public static Result Failed(string message)
+    {
+        return new Result(false, message, ResultErrorType.BusinessRule, null);
+    }
 
-    public static Result NotFound(string message = DefaultNotFoundMessage) => new(false, message, ResultErrorType.NotFound, null);
+    public static Result NotFound(string message = DefaultNotFoundMessage)
+    {
+        return new Result(false, message, ResultErrorType.NotFound, null);
+    }
 
-    public static Result Forbidden(string message = DefaultForbiddenMessage) => new(false, message, ResultErrorType.Forbidden, null);
+    public static Result Forbidden(string message = DefaultForbiddenMessage)
+    {
+        return new Result(false, message, ResultErrorType.Forbidden, null);
+    }
 
-    public static Result Conflict(string message) => new(false, message, ResultErrorType.Conflict, null);
+    public static Result Conflict(string message)
+    {
+        return new Result(false, message, ResultErrorType.Conflict, null);
+    }
 
-    public static Result InvalidField(string fieldName, string message) =>
-        InvalidFields(new Dictionary<string, string> { [fieldName] = message });
+    public static Result InvalidField(string fieldName, string message)
+    {
+        var errors = SingleFieldError(fieldName, message);
+        return InvalidFields(errors);
+    }
 
-    public static Result InvalidFields(IReadOnlyDictionary<string, string> errors) =>
-        new(false, InvalidDataMessage, ResultErrorType.InvalidField, errors);
+    public static Result InvalidFields(IReadOnlyDictionary<string, string> errors)
+    {
+        return new Result(false, InvalidDataMessage, ResultErrorType.InvalidField, errors);
+    }
+
+    protected static IReadOnlyDictionary<string, string> SingleFieldError(string fieldName, string message)
+    {
+        var errors = new Dictionary<string, string>();
+        errors[fieldName] = message;
+        return errors;
+    }
 }

@@ -35,24 +35,41 @@ public class CategoryService : ICategoryService
         };
 
         var pagedCategories = await _categoryRepository.GetListAsync(criteria);
-        return ResultData<CategoryList>.SuccessData(new CategoryList
+        var categoryList = new CategoryList
         {
             Items = pagedCategories.Items.Select(ToViewItem).ToList(),
             Paging = pagedCategories.ToPaging(),
             Keyword = criteria.Keyword
-        });
+        };
+        return ResultData<CategoryList>.SuccessData(categoryList);
     }
 
-    public async Task<IReadOnlyList<CategoryViewItem>> GetAllAsync() =>
-        await _catalogCache.GetOrCreateAsync(CacheEntry.Categories(), async () =>
-            (IReadOnlyList<CategoryViewItem>)(await _categoryRepository.GetAllAsync()).Select(ToViewItem).ToList());
+    public async Task<IReadOnlyList<CategoryViewItem>> GetAllAsync()
+    {
+        var cacheEntry = CacheEntry.Categories();
+        if (_catalogCache.TryGetValue(cacheEntry, out List<CategoryViewItem>? cachedCategories))
+        {
+            return cachedCategories;
+        }
+
+        var categoryItems = await _categoryRepository.GetAllAsync();
+        var categories = categoryItems.Select(ToViewItem).ToList();
+        _catalogCache.Set(cacheEntry, categories);
+        return categories;
+    }
 
     public async Task<List<SelectListItem>> GetSelectListAsync(Guid? selectedCategoryId)
     {
         var categories = await GetAllAsync();
-        return categories
-            .Select(category => new SelectListItem(category.Name, category.CategoryId.ToString(), category.CategoryId == selectedCategoryId))
-            .ToList();
+        var options = new List<SelectListItem>();
+        foreach (var category in categories)
+        {
+            var isSelected = category.CategoryId == selectedCategoryId;
+            var option = new SelectListItem(category.Name, category.CategoryId.ToString(), isSelected);
+            options.Add(option);
+        }
+
+        return options;
     }
 
     public async Task<IResultData<UpdateCategory>> GetForEditAsync(Guid categoryId)
@@ -60,16 +77,17 @@ public class CategoryService : ICategoryService
         var category = await _categoryRepository.GetByIdAsync(categoryId);
         if (category is null)
         {
-            return ResultData<UpdateCategory>.From(Result.NotFound(CategoryNotFoundMessage));
+            return ResultData<UpdateCategory>.NotFound(CategoryNotFoundMessage);
         }
 
-        return ResultData<UpdateCategory>.SuccessData(new UpdateCategory
+        var model = new UpdateCategory
         {
             CategoryId = category.Id,
             Name = category.Name,
             Description = category.Description,
             DisplayOrder = category.DisplayOrder
-        });
+        };
+        return ResultData<UpdateCategory>.SuccessData(model);
     }
 
     public async Task<IResultData<Guid>> CreateAsync(CreateCategory model, Guid userId)
@@ -81,18 +99,20 @@ public class CategoryService : ICategoryService
             return ResultData<Guid>.From(nameCheck);
         }
 
+        var slug = await GenerateUniqueSlugAsync(name, null);
         var category = new Category
         {
             Name = name,
-            Slug = await GenerateUniqueSlugAsync(name, null),
+            Slug = slug,
             Description = model.Description.TrimToNull(),
             DisplayOrder = model.DisplayOrder
         };
         category.MarkCreated(userId);
 
-        if (!await _categoryRepository.CreateAsync(category))
+        var isCreated = await _categoryRepository.CreateAsync(category);
+        if (!isCreated)
         {
-            return ResultData<Guid>.From(Result.Failed("Không lưu được danh mục."));
+            return ResultData<Guid>.Failed("Không lưu được danh mục.");
         }
 
         _catalogCache.InvalidateCategories();
@@ -124,7 +144,8 @@ public class CategoryService : ICategoryService
         category.DisplayOrder = model.DisplayOrder;
         category.MarkUpdated(userId);
 
-        if (!await _categoryRepository.UpdateAsync(category))
+        var isUpdated = await _categoryRepository.UpdateAsync(category);
+        if (!isUpdated)
         {
             return Result.Failed("Không lưu được danh mục.");
         }
@@ -136,7 +157,8 @@ public class CategoryService : ICategoryService
 
     public async Task<IResult> DeleteAsync(DeleteCategory model, Guid userId)
     {
-        if (!await _categoryRepository.ExistsAsync(model.CategoryId))
+        var categoryExists = await _categoryRepository.ExistsAsync(model.CategoryId);
+        if (!categoryExists)
         {
             return Result.NotFound(CategoryNotFoundMessage);
         }
@@ -147,7 +169,8 @@ public class CategoryService : ICategoryService
             return Result.Failed($"Danh mục đang có {courseCount} khóa học.");
         }
 
-        if (!await _categoryRepository.DeleteAsync(model.CategoryId, userId))
+        var isDeleted = await _categoryRepository.DeleteAsync(model.CategoryId, userId);
+        if (!isDeleted)
         {
             return Result.Failed("Không xóa được danh mục.");
         }
@@ -159,17 +182,33 @@ public class CategoryService : ICategoryService
     private async Task<IResult> CheckNameAvailableAsync(string name, Guid? excludedCategoryId)
     {
         var nameIsTaken = await _categoryRepository.NameExistsAsync(name, excludedCategoryId);
-        return nameIsTaken
-            ? Result.InvalidField(nameof(CreateCategory.Name), $"Danh mục \"{name}\" đã tồn tại.")
-            : Result.Success();
+        if (nameIsTaken)
+        {
+            return Result.InvalidField(nameof(CreateCategory.Name), $"Danh mục \"{name}\" đã tồn tại.");
+        }
+
+        return Result.Success();
     }
 
-    private Task<string> GenerateUniqueSlugAsync(string name, Guid? excludedCategoryId) =>
-        SlugGenerator.GenerateUniqueAsync(name, SlugGenerator.CategorySlugMaximumLength,
-            slug => _categoryRepository.SlugExistsAsync(slug, excludedCategoryId));
+    private async Task<string> GenerateUniqueSlugAsync(string name, Guid? excludedCategoryId)
+    {
+        var baseSlug = SlugGenerator.CreateBaseSlug(name, SlugGenerator.CategorySlugMaximumLength);
+        var slug = baseSlug;
+        var suffix = SlugGenerator.FirstDuplicateSuffix;
+        var slugExists = await _categoryRepository.SlugExistsAsync(slug, excludedCategoryId);
+        while (slugExists)
+        {
+            slug = SlugGenerator.AppendSuffix(baseSlug, suffix);
+            suffix++;
+            slugExists = await _categoryRepository.SlugExistsAsync(slug, excludedCategoryId);
+        }
 
-    private static CategoryViewItem ToViewItem(CategoryItem category) =>
-        new()
+        return slug;
+    }
+
+    private static CategoryViewItem ToViewItem(CategoryItem category)
+    {
+        var viewItem = new CategoryViewItem
         {
             CategoryId = category.CategoryId,
             Name = category.Name,
@@ -179,4 +218,6 @@ public class CategoryService : ICategoryService
             CourseCount = category.CourseCount,
             PublishedCourseCount = category.PublishedCourseCount
         };
+        return viewItem;
+    }
 }

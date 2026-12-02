@@ -8,6 +8,8 @@ namespace CourseShare.App.Controllers;
 [Route("[controller]")]
 public sealed class AccountController : BaseController
 {
+    private const string ProfileUrl = "/account/profile";
+
     private readonly IAccountService _accountService;
 
     public AccountController(IAccountService accountService)
@@ -17,8 +19,20 @@ public sealed class AccountController : BaseController
 
     [AllowAnonymous]
     [HttpGet("login")]
-    public IActionResult Login(string? returnUrl = null) =>
-        User.Identity?.IsAuthenticated == true ? LocalRedirect(LocalUrlOrHome(returnUrl)) : View(new Login { ReturnUrl = returnUrl });
+    public IActionResult Login(string? returnUrl = null)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            var redirectUrl = LocalUrlOrHome(returnUrl);
+            return LocalRedirect(redirectUrl);
+        }
+
+        var model = new Login
+        {
+            ReturnUrl = returnUrl
+        };
+        return View(model);
+    }
 
     [AllowAnonymous]
     [HttpPost("login")]
@@ -30,13 +44,26 @@ public sealed class AccountController : BaseController
         }
 
         var result = await _accountService.LoginAsync(model);
-        return ToApiResponse(result, () => new { RedirectUrl = LocalUrlOrHome(model.ReturnUrl) });
+        var data = new { RedirectUrl = LocalUrlOrHome(model.ReturnUrl) };
+        return ToApiResponse(result, data);
     }
 
     [AllowAnonymous]
     [HttpGet("register")]
-    public IActionResult Register(string? returnUrl = null) =>
-        User.Identity?.IsAuthenticated == true ? LocalRedirect(LocalUrlOrHome(returnUrl)) : View(new Register { ReturnUrl = returnUrl });
+    public IActionResult Register(string? returnUrl = null)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            var redirectUrl = LocalUrlOrHome(returnUrl);
+            return LocalRedirect(redirectUrl);
+        }
+
+        var model = new Register
+        {
+            ReturnUrl = returnUrl
+        };
+        return View(model);
+    }
 
     [AllowAnonymous]
     [HttpPost("register")]
@@ -48,7 +75,8 @@ public sealed class AccountController : BaseController
         }
 
         var result = await _accountService.RegisterAsync(model);
-        return ToApiResponse(result, () => new { RedirectUrl = LocalUrlOrHome(model.ReturnUrl) }, StatusCodes.Status201Created);
+        var data = new { RedirectUrl = LocalUrlOrHome(model.ReturnUrl) };
+        return ToApiResponse(result, data, StatusCodes.Status201Created);
     }
 
     [Authorize]
@@ -56,13 +84,17 @@ public sealed class AccountController : BaseController
     public async Task<IActionResult> Logout()
     {
         await _accountService.LogoutAsync();
-        return DataResponse("Đã đăng xuất.", new { RedirectUrl = "/" });
+        var data = new { RedirectUrl = HomeUrl };
+        return DataResponse("Đã đăng xuất.", data);
     }
 
     [Authorize]
     [HttpGet("profile")]
-    public async Task<IActionResult> Profile() =>
-        ViewOrError(await _accountService.GetProfileAsync(CurrentUserId));
+    public async Task<IActionResult> Profile()
+    {
+        var result = await _accountService.GetProfileAsync(CurrentUserId);
+        return ViewOrError(result);
+    }
 
     [Authorize]
     [HttpPost("profile")]
@@ -74,12 +106,17 @@ public sealed class AccountController : BaseController
         }
 
         var result = await _accountService.UpdateProfileAsync(model, CurrentUserId);
-        return ToApiResponse(result, () => new { RedirectUrl = "/account/profile" });
+        var data = new { RedirectUrl = ProfileUrl };
+        return ToApiResponse(result, data);
     }
 
     [Authorize]
     [HttpGet("changepassword")]
-    public IActionResult ChangePassword() => View(new ChangePassword());
+    public IActionResult ChangePassword()
+    {
+        var model = new ChangePassword();
+        return View(model);
+    }
 
     [Authorize]
     [HttpPost("changepassword")]

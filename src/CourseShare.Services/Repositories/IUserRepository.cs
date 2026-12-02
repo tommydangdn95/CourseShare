@@ -12,7 +12,6 @@ public interface IUserRepository
     Task<IdentityResult> UpdateAsync(ApplicationUser user);
     Task<ApplicationUser?> FindByIdAsync(Guid userId);
     Task<ApplicationUser?> FindByEmailAsync(string email);
-    Task<bool> CheckPasswordAsync(ApplicationUser user, string password);
     Task<IdentityResult> ChangePasswordAsync(ApplicationUser user, string currentPassword, string newPassword);
     Task<string?> GetRoleAsync(ApplicationUser user);
     Task<IdentityResult> ChangeRoleAsync(ApplicationUser user, string role);

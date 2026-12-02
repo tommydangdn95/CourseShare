@@ -20,9 +20,15 @@ public sealed class DashboardController : BaseController
     }
 
     [HttpGet("")]
-    public IActionResult Index() => View();
+    public IActionResult Index()
+    {
+        return View();
+    }
 
     [HttpGet("getsummary")]
-    public async Task<IActionResult> GetSummary() =>
-        PartialView("_DashboardSummary", await _dashboardService.GetAdminSummaryAsync());
+    public async Task<IActionResult> GetSummary()
+    {
+        var model = await _dashboardService.GetAdminSummaryAsync();
+        return PartialView("_DashboardSummary", model);
+    }
 }

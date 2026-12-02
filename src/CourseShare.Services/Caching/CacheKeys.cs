@@ -6,7 +6,18 @@ public static class CacheKeys
     public const string CoursesHome = "courses:home";
     public const string CoursesListPrefix = "courses:list:";
 
-    public static string CoursesList(string filterHash) => CoursesListPrefix + filterHash;
-    public static string CourseDetail(string slug) => $"course:detail:{slug}";
-    public static string CourseLessons(Guid courseId) => $"course:lessons:{courseId}";
+    public static string CoursesList(string filterHash)
+    {
+        return CoursesListPrefix + filterHash;
+    }
+
+    public static string CourseDetail(string slug)
+    {
+        return $"course:detail:{slug}";
+    }
+
+    public static string CourseLessons(Guid courseId)
+    {
+        return $"course:lessons:{courseId}";
+    }
 }

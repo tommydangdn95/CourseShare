@@ -4,6 +4,8 @@ public static class HttpRequestExtensions
 {
     private const string AjaxRequestHeaderValue = "XMLHttpRequest";
 
-    public static bool IsAjaxRequest(this HttpRequest request) =>
-        string.Equals(request.Headers.XRequestedWith, AjaxRequestHeaderValue, StringComparison.OrdinalIgnoreCase);
+    public static bool IsAjaxRequest(this HttpRequest request)
+    {
+        return string.Equals(request.Headers.XRequestedWith, AjaxRequestHeaderValue, StringComparison.OrdinalIgnoreCase);
+    }
 }

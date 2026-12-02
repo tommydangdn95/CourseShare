@@ -14,10 +14,16 @@ public sealed class InstructorController : BaseController
     }
 
     [HttpGet("detail/{id:guid}")]
-    public async Task<IActionResult> Detail(Guid id) =>
-        ViewOrError(await _catalogService.GetInstructorAsync(id));
+    public async Task<IActionResult> Detail(Guid id)
+    {
+        var result = await _catalogService.GetInstructorAsync(id);
+        return ViewOrError(result);
+    }
 
     [HttpGet("getdetail")]
-    public async Task<IActionResult> GetDetail(Guid id) =>
-        PartialOrError(await _catalogService.GetInstructorAsync(id), "_InstructorDetail");
+    public async Task<IActionResult> GetDetail(Guid id)
+    {
+        var result = await _catalogService.GetInstructorAsync(id);
+        return PartialOrError(result, "_InstructorDetail");
+    }
 }

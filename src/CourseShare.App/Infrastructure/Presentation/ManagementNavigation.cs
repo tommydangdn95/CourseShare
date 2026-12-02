@@ -16,17 +16,21 @@ public static class ManagementNavigation
         new ManagementNavigationItem("Course", "/instructor/course", "bi-collection-play", "Khóa học của tôi")
     };
 
-    public static ManagementNavigationMenu ForArea(string? area) =>
-        string.Equals(area, ManagementArea.Admin, StringComparison.OrdinalIgnoreCase)
+    public static ManagementNavigationMenu ForArea(string? area)
+    {
+        return string.Equals(area, ManagementArea.Admin, StringComparison.OrdinalIgnoreCase)
             ? new ManagementNavigationMenu("Quản trị", AdminItems)
             : new ManagementNavigationMenu("Giảng viên", InstructorItems);
+    }
 }
 
 public sealed record ManagementNavigationMenu(string Title, IReadOnlyList<ManagementNavigationItem> Items);
 
 public sealed record ManagementNavigationItem(string ControllerName, string Href, string IconClass, string Text)
 {
-    public bool IsActiveFor(string? currentControllerName) =>
-        string.Equals(ControllerName, currentControllerName, StringComparison.OrdinalIgnoreCase) ||
-        (ControllerName == "Course" && string.Equals(currentControllerName, "Lesson", StringComparison.OrdinalIgnoreCase));
+    public bool IsActiveFor(string? currentControllerName)
+    {
+        return string.Equals(ControllerName, currentControllerName, StringComparison.OrdinalIgnoreCase) ||
+            (ControllerName == "Course" && string.Equals(currentControllerName, "Lesson", StringComparison.OrdinalIgnoreCase));
+    }
 }

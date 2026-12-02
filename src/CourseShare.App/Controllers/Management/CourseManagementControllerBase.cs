@@ -14,8 +14,11 @@ public abstract class CourseManagementControllerBase : ManagementControllerBase
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index() =>
-        View(ManagementViews.CourseIndex, await _courseService.GetListFilterAsync(IsAdmin));
+    public async Task<IActionResult> Index()
+    {
+        var model = await _courseService.GetListFilterAsync(IsAdmin);
+        return View(ManagementViews.CourseIndex, model);
+    }
 
     [HttpGet("getlist")]
     public async Task<IActionResult> GetList(GetListCourse query)
@@ -46,8 +49,8 @@ public abstract class CourseManagementControllerBase : ManagementControllerBase
         }
 
         var result = await _courseService.CreateAsync(model, CurrentUserId, IsAdmin);
-        return ToApiResponse(result, () => new { CourseId = result.Data, RedirectUrl = LessonListUrl(result.Data) },
-            StatusCodes.Status201Created);
+        var data = new { CourseId = result.Data, RedirectUrl = LessonListUrl(result.Data) };
+        return ToApiResponse(result, data, StatusCodes.Status201Created);
     }
 
     [HttpGet("edit/{id:guid}")]
@@ -71,7 +74,8 @@ public abstract class CourseManagementControllerBase : ManagementControllerBase
         }
 
         var result = await _courseService.UpdateAsync(model, CurrentUserId, IsAdmin);
-        return ToApiResponse(result, () => new { RedirectUrl = $"{ManagementBasePath}/course/edit/{model.CourseId}" });
+        var data = new { RedirectUrl = $"{ManagementBasePath}/course/edit/{model.CourseId}" };
+        return ToApiResponse(result, data);
     }
 
     [HttpPost("updatestatus")]
@@ -82,7 +86,8 @@ public abstract class CourseManagementControllerBase : ManagementControllerBase
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _courseService.UpdateStatusAsync(model, CurrentUserId, IsAdmin));
+        var result = await _courseService.UpdateStatusAsync(model, CurrentUserId, IsAdmin);
+        return ToApiResponse(result);
     }
 
     [HttpPost("delete")]
@@ -93,8 +98,12 @@ public abstract class CourseManagementControllerBase : ManagementControllerBase
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _courseService.DeleteAsync(model, CurrentUserId, IsAdmin));
+        var result = await _courseService.DeleteAsync(model, CurrentUserId, IsAdmin);
+        return ToApiResponse(result);
     }
 
-    private string LessonListUrl(Guid courseId) => $"{ManagementBasePath}/lesson?courseId={courseId}";
+    private string LessonListUrl(Guid courseId)
+    {
+        return $"{ManagementBasePath}/lesson?courseId={courseId}";
+    }
 }

@@ -6,7 +6,7 @@ public class HomePage
 {
     public int PublishedCourseCount { get; set; }
     public List<CategoryViewItem> Categories { get; set; } = new();
-    public List<CourseCardViewItem> NewestCourses { get; set; } = new();
-    public List<CourseCardViewItem> PopularCourses { get; set; } = new();
-    public List<CourseCardViewItem> RecentlyViewedCourses { get; set; } = new();
+    public CourseGrid NewestCourses { get; set; } = new();
+    public CourseGrid PopularCourses { get; set; } = new();
+    public CourseGrid RecentlyViewedCourses { get; set; } = new();
 }

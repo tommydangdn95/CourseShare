@@ -6,7 +6,10 @@ public static class PagingExtensions
 {
     private const int VisiblePageRadius = 2;
 
-    public static bool IsVisible(this Paging paging) => paging.TotalPages > 1;
+    public static bool IsVisible(this Paging paging)
+    {
+        return paging.TotalPages > 1;
+    }
 
     public static IEnumerable<int> VisiblePages(this Paging paging)
     {

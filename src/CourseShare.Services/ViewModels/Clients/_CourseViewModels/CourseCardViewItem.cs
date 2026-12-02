@@ -16,5 +16,11 @@ public class CourseCardViewItem
     public int TotalDurationSeconds { get; set; }
     public int EnrollmentCount { get; set; }
 
-    public string LevelLabel => EnumHelper.GetDisplayName(Level);
+    public string LevelLabel
+    {
+        get
+        {
+            return EnumHelper.GetDisplayName(Level);
+        }
+    }
 }

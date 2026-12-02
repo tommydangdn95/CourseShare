@@ -11,8 +11,16 @@ public class ApplicationUser : IdentityUser<Guid>
     public string? Bio { get; set; }
     public DateTime CreatedDate { get; set; }
 
-    public bool IsPermanentlyLocked => IsPermanentLockout(LockoutEnd);
+    public bool IsPermanentlyLocked
+    {
+        get
+        {
+            return IsPermanentLockout(LockoutEnd);
+        }
+    }
 
-    public static bool IsPermanentLockout(DateTimeOffset? lockoutEnd) =>
-        lockoutEnd.HasValue && lockoutEnd.Value.Year == PermanentLockoutEnd.Year;
+    public static bool IsPermanentLockout(DateTimeOffset? lockoutEnd)
+    {
+        return lockoutEnd.HasValue && lockoutEnd.Value.Year == PermanentLockoutEnd.Year;
+    }
 }

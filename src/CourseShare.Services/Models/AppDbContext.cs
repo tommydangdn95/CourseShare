@@ -12,11 +12,45 @@ public class AppDbContext : IdentityDbContext<ApplicationUser, IdentityRole<Guid
     {
     }
 
-    public DbSet<Category> Categories => Set<Category>();
-    public DbSet<Course> Courses => Set<Course>();
-    public DbSet<Lesson> Lessons => Set<Lesson>();
-    public DbSet<Enrollment> Enrollments => Set<Enrollment>();
-    public DbSet<LessonProgress> LessonProgresses => Set<LessonProgress>();
+    public DbSet<Category> Categories
+    {
+        get
+        {
+            return Set<Category>();
+        }
+    }
+
+    public DbSet<Course> Courses
+    {
+        get
+        {
+            return Set<Course>();
+        }
+    }
+
+    public DbSet<Lesson> Lessons
+    {
+        get
+        {
+            return Set<Lesson>();
+        }
+    }
+
+    public DbSet<Enrollment> Enrollments
+    {
+        get
+        {
+            return Set<Enrollment>();
+        }
+    }
+
+    public DbSet<LessonProgress> LessonProgresses
+    {
+        get
+        {
+            return Set<LessonProgress>();
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

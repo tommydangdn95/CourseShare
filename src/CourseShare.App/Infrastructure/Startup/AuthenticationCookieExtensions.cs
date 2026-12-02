@@ -13,22 +13,34 @@ public static class AuthenticationCookieExtensions
 
     private static readonly TimeSpan CookieLifetime = TimeSpan.FromDays(7);
 
-    public static IServiceCollection AddAuthenticationCookie(this IServiceCollection services) =>
-        services.ConfigureApplicationCookie(options =>
-        {
-            options.Cookie.Name = AuthenticationCookieName;
-            options.Cookie.HttpOnly = true;
-            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-            options.Cookie.SameSite = SameSiteMode.Lax;
-            options.LoginPath = LoginPath;
-            options.AccessDeniedPath = AccessDeniedPath;
-            options.ExpireTimeSpan = CookieLifetime;
-            options.SlidingExpiration = true;
-            options.Events.OnRedirectToLogin = context =>
-                RedirectOrRespondWithStatusCode(context, StatusCodes.Status401Unauthorized);
-            options.Events.OnRedirectToAccessDenied = context =>
-                RedirectOrRespondWithStatusCode(context, StatusCodes.Status403Forbidden);
-        });
+    public static IServiceCollection AddAuthenticationCookie(this IServiceCollection services)
+    {
+        return services.ConfigureApplicationCookie(ConfigureAuthenticationCookie);
+    }
+
+    private static void ConfigureAuthenticationCookie(CookieAuthenticationOptions options)
+    {
+        options.Cookie.Name = AuthenticationCookieName;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.LoginPath = LoginPath;
+        options.AccessDeniedPath = AccessDeniedPath;
+        options.ExpireTimeSpan = CookieLifetime;
+        options.SlidingExpiration = true;
+        options.Events.OnRedirectToLogin = RedirectToLoginOrRespondUnauthorized;
+        options.Events.OnRedirectToAccessDenied = RedirectToAccessDeniedOrRespondForbidden;
+    }
+
+    private static Task RedirectToLoginOrRespondUnauthorized(RedirectContext<CookieAuthenticationOptions> context)
+    {
+        return RedirectOrRespondWithStatusCode(context, StatusCodes.Status401Unauthorized);
+    }
+
+    private static Task RedirectToAccessDeniedOrRespondForbidden(RedirectContext<CookieAuthenticationOptions> context)
+    {
+        return RedirectOrRespondWithStatusCode(context, StatusCodes.Status403Forbidden);
+    }
 
     private static Task RedirectOrRespondWithStatusCode(RedirectContext<CookieAuthenticationOptions> context, int ajaxStatusCode)
     {

@@ -50,23 +50,41 @@ public static class DisplayFormat
         return $"{size.ToString("0.#", VietnameseCulture)} {FileSizeUnits[unitIndex]}";
     }
 
-    public static string Date(DateTime utcDateTime) =>
-        (utcDateTime + VietnamUtcOffset).ToString("dd/MM/yyyy", VietnameseCulture);
-
-    public static string Number(int value) => value.ToString("N0", VietnameseCulture);
-
-    public static string Label<TEnum>(TEnum value) where TEnum : struct, Enum => EnumHelper.GetDisplayName(value);
-
-    public static string StatusBadgeClass(CourseStatus status) => status switch
+    public static string Date(DateTime utcDateTime)
     {
-        CourseStatus.Published => "cs-badge-published",
-        CourseStatus.Hidden => "cs-badge-hidden",
-        _ => "cs-badge-draft"
-    };
+        return (utcDateTime + VietnamUtcOffset).ToString("dd/MM/yyyy", VietnameseCulture);
+    }
 
-    public static string CourseMeta(int lessonCount, int totalDurationSeconds, CourseLevel level) =>
-        $"{lessonCount} bài · {Duration(totalDurationSeconds)} · {Label(level)}";
+    public static string Number(int value)
+    {
+        return value.ToString("N0", VietnameseCulture);
+    }
 
-    public static string ProgressWidth(int percent) =>
-        $"width: {Math.Clamp(percent, 0, FullProgressPercent)}%";
+    public static string Label<TEnum>(TEnum value) where TEnum : struct, Enum
+    {
+        return EnumHelper.GetDisplayName(value);
+    }
+
+    public static string StatusBadgeClass(CourseStatus status)
+    {
+        switch (status)
+        {
+            case CourseStatus.Published:
+                return "cs-badge-published";
+            case CourseStatus.Hidden:
+                return "cs-badge-hidden";
+            default:
+                return "cs-badge-draft";
+        }
+    }
+
+    public static string CourseMeta(int lessonCount, int totalDurationSeconds, CourseLevel level)
+    {
+        return $"{lessonCount} bài · {Duration(totalDurationSeconds)} · {Label(level)}";
+    }
+
+    public static string ProgressWidth(int percent)
+    {
+        return $"width: {Math.Clamp(percent, 0, FullProgressPercent)}%";
+    }
 }

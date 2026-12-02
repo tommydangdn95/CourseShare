@@ -10,6 +10,19 @@ public class LearningPage
     public bool CanTrackProgress { get; set; }
     public ProgressSummary Progress { get; set; } = new();
 
-    public bool IsCurrentLessonCompleted => Progress.CompletedLessonIds.Contains(CurrentLesson.LessonId);
-    public int CurrentLessonNumber => Lessons.FindIndex(lesson => lesson.LessonId == CurrentLesson.LessonId) + 1;
+    public bool IsCurrentLessonCompleted
+    {
+        get
+        {
+            return Progress.CompletedLessonIds.Contains(CurrentLesson.LessonId);
+        }
+    }
+
+    public int CurrentLessonNumber
+    {
+        get
+        {
+            return Lessons.FindIndex(lesson => lesson.LessonId == CurrentLesson.LessonId) + 1;
+        }
+    }
 }

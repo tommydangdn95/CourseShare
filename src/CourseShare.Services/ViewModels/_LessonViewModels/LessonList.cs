@@ -12,6 +12,19 @@ public class LessonList
     public List<LessonViewItem> Items { get; set; } = new();
     public string ManagementBasePath { get; set; } = string.Empty;
 
-    public string CourseStatusLabel => EnumHelper.GetDisplayName(CourseStatus);
-    public int TotalDurationSeconds => Items.Sum(lesson => lesson.DurationSeconds);
+    public string CourseStatusLabel
+    {
+        get
+        {
+            return EnumHelper.GetDisplayName(CourseStatus);
+        }
+    }
+
+    public int TotalDurationSeconds
+    {
+        get
+        {
+            return Items.Sum(lesson => lesson.DurationSeconds);
+        }
+    }
 }

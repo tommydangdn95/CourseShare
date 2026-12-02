@@ -38,39 +38,50 @@ public class CourseService : ICourseService
     public async Task<CourseListFilter> GetListFilterAsync(bool isAdmin)
     {
         var statusOptions = EnumHelper.ToSelectList<CourseStatus>();
-        statusOptions.Insert(0, new SelectListItem("Tất cả trạng thái", string.Empty));
+        var allStatusesOption = new SelectListItem("Tất cả trạng thái", string.Empty);
+        statusOptions.Insert(0, allStatusesOption);
 
-        var instructorOptions = isAdmin ? await GetInstructorOptionsAsync(null) : new List<SelectListItem>();
-        instructorOptions.Insert(0, new SelectListItem("Tất cả giảng viên", string.Empty));
+        var instructorOptions = new List<SelectListItem>();
+        if (isAdmin)
+        {
+            instructorOptions = await GetInstructorOptionsAsync(null);
+        }
 
-        return new CourseListFilter
+        var allInstructorsOption = new SelectListItem("Tất cả giảng viên", string.Empty);
+        instructorOptions.Insert(0, allInstructorsOption);
+
+        var filter = new CourseListFilter
         {
             StatusOptions = statusOptions,
             InstructorOptions = instructorOptions,
             ShowInstructorFilter = isAdmin
         };
+        return filter;
     }
 
     public async Task<IResultData<CourseList>> GetListAsync(GetListCourse query, Guid userId, bool isAdmin)
     {
+        var instructorId = isAdmin ? query.InstructorId : userId;
         var criteria = new GetListCourseCriteria
         {
             Keyword = query.Keyword.TrimToNull(),
             Status = query.Status,
-            InstructorId = isAdmin ? query.InstructorId : userId,
+            InstructorId = instructorId,
             SortOrder = CourseSortOrder.RecentlyUpdated,
             Page = Paging.NormalizePage(query.Page),
             RowsPerPage = GetListCourse.DefaultRowsPerPage
         };
 
         var pagedCourses = await _courseRepository.GetListAsync(criteria);
-        return ResultData<CourseList>.SuccessData(new CourseList
+        var hasInstructorFilter = isAdmin && query.InstructorId.HasValue;
+        var courseList = new CourseList
         {
             Items = pagedCourses.Items.Select(ToViewItem).ToList(),
             Paging = pagedCourses.ToPaging(),
             ShowInstructor = isAdmin,
-            HasFilter = criteria.Keyword is not null || query.Status.HasValue || (isAdmin && query.InstructorId.HasValue)
-        });
+            HasFilter = criteria.Keyword is not null || query.Status.HasValue || hasInstructorFilter
+        };
+        return ResultData<CourseList>.SuccessData(courseList);
     }
 
     public async Task<CreateCourse> GetForCreateAsync(bool isAdmin)
@@ -124,20 +135,27 @@ public class CourseService : ICourseService
         }
 
         var title = model.Title.Trim();
+        var slug = await GenerateUniqueSlugAsync(title);
+        var instructorId = userId;
+        if (isAdmin && model.InstructorId.HasValue)
+        {
+            instructorId = model.InstructorId.Value;
+        }
+
         var course = new Course
         {
-            Slug = await SlugGenerator.GenerateUniqueAsync(title, SlugGenerator.CourseSlugMaximumLength,
-                slug => _courseRepository.SlugExistsAsync(slug)),
-            InstructorId = isAdmin && model.InstructorId.HasValue ? model.InstructorId.Value : userId,
+            Slug = slug,
+            InstructorId = instructorId,
             Status = CourseStatus.Draft,
             ThumbnailPath = thumbnailResult.Data
         };
         ApplyChanges(course, model);
         course.MarkCreated(userId);
 
-        if (!await _courseRepository.CreateAsync(course))
+        var isCreated = await _courseRepository.CreateAsync(course);
+        if (!isCreated)
         {
-            return ResultData<Guid>.From(Result.Failed("Không lưu được khóa học."));
+            return ResultData<Guid>.Failed("Không lưu được khóa học.");
         }
 
         _catalogCache.InvalidateCategories();
@@ -166,7 +184,11 @@ public class CourseService : ICourseService
 
         var course = courseResult.Data!;
         ApplyChanges(course, model);
-        course.ThumbnailPath = thumbnailResult.Data ?? course.ThumbnailPath;
+        if (thumbnailResult.Data is not null)
+        {
+            course.ThumbnailPath = thumbnailResult.Data;
+        }
+
         if (isAdmin && model.InstructorId.HasValue)
         {
             course.InstructorId = model.InstructorId.Value;
@@ -174,7 +196,8 @@ public class CourseService : ICourseService
 
         course.MarkUpdated(userId);
 
-        if (!await _courseRepository.UpdateAsync(course))
+        var isUpdated = await _courseRepository.UpdateAsync(course);
+        if (!isUpdated)
         {
             return Result.Failed("Không lưu được khóa học.");
         }
@@ -199,20 +222,26 @@ public class CourseService : ICourseService
         }
 
         course.Status = model.Status;
-        if (model.Status == CourseStatus.Published)
+        if (model.Status == CourseStatus.Published && !course.PublishedDate.HasValue)
         {
-            course.PublishedDate ??= DateTime.UtcNow;
+            course.PublishedDate = DateTime.UtcNow;
         }
 
         course.MarkUpdated(userId);
 
-        if (!await _courseRepository.UpdateAsync(course))
+        var isUpdated = await _courseRepository.UpdateAsync(course);
+        if (!isUpdated)
         {
             return Result.Failed("Không đổi được trạng thái khóa học.");
         }
 
         _catalogCache.InvalidateCatalogFor(course.Id, course.Slug);
-        return Result.Success(model.Status == CourseStatus.Published ? "Đã xuất bản khóa học." : "Đã ẩn khóa học.");
+        if (model.Status == CourseStatus.Published)
+        {
+            return Result.Success("Đã xuất bản khóa học.");
+        }
+
+        return Result.Success("Đã ẩn khóa học.");
     }
 
     public async Task<IResult> DeleteAsync(DeleteCourse model, Guid userId, bool isAdmin)
@@ -229,7 +258,8 @@ public class CourseService : ICourseService
             return Result.Conflict($"Khóa học có {course.EnrollmentCount} học viên, học viên sẽ không truy cập được nữa.");
         }
 
-        if (!await _courseRepository.DeleteAsync(course.Id, userId))
+        var isDeleted = await _courseRepository.DeleteAsync(course.Id, userId);
+        if (!isDeleted)
         {
             return Result.Failed("Không xóa được khóa học.");
         }
@@ -243,17 +273,26 @@ public class CourseService : ICourseService
         var course = await _courseRepository.GetByIdAsync(courseId);
         if (course is null)
         {
-            return ResultData<Course>.From(Result.NotFound(CourseNotFoundMessage));
+            return ResultData<Course>.NotFound(CourseNotFoundMessage);
         }
 
-        return isAdmin || course.InstructorId == userId
-            ? ResultData<Course>.SuccessData(course)
-            : ResultData<Course>.From(Result.Forbidden(ForbiddenMessage));
+        if (!isAdmin && course.InstructorId != userId)
+        {
+            return ResultData<Course>.Forbidden(ForbiddenMessage);
+        }
+
+        return ResultData<Course>.SuccessData(course);
     }
 
     private async Task<IResult> CheckReferencesAsync(CreateCourse model, bool isAdmin)
     {
-        if (!model.CategoryId.HasValue || !await _categoryRepository.ExistsAsync(model.CategoryId.Value))
+        if (!model.CategoryId.HasValue)
+        {
+            return Result.InvalidField(nameof(CreateCourse.CategoryId), "Vui lòng chọn danh mục hợp lệ.");
+        }
+
+        var categoryExists = await _categoryRepository.ExistsAsync(model.CategoryId.Value);
+        if (!categoryExists)
         {
             return Result.InvalidField(nameof(CreateCourse.CategoryId), "Vui lòng chọn danh mục hợp lệ.");
         }
@@ -264,9 +303,12 @@ public class CourseService : ICourseService
         }
 
         var instructor = await _userRepository.GetInRolesAsync(model.InstructorId.Value, RoleConst.CourseOwners);
-        return instructor is null
-            ? Result.InvalidField(nameof(CreateCourse.InstructorId), "Giảng viên không hợp lệ.")
-            : Result.Success();
+        if (instructor is null)
+        {
+            return Result.InvalidField(nameof(CreateCourse.InstructorId), "Giảng viên không hợp lệ.");
+        }
+
+        return Result.Success();
     }
 
     private async Task<IResultData<string?>> SaveThumbnailAsync(CreateCourse model)
@@ -277,23 +319,57 @@ public class CourseService : ICourseService
         }
 
         var saveResult = await _uploadService.SaveImageAsync(model.Thumbnail, nameof(CreateCourse.Thumbnail));
-        return saveResult.IsSuccess
-            ? ResultData<string?>.SuccessData(saveResult.Data!.RelativePath)
-            : ResultData<string?>.From(saveResult);
+        if (!saveResult.IsSuccess)
+        {
+            return ResultData<string?>.From(saveResult);
+        }
+
+        return ResultData<string?>.SuccessData(saveResult.Data!.RelativePath);
     }
 
-    private static IResult CheckStatusTransition(Course course, CourseStatus requestedStatus) =>
-        requestedStatus switch
+    private async Task<string> GenerateUniqueSlugAsync(string title)
+    {
+        var baseSlug = SlugGenerator.CreateBaseSlug(title, SlugGenerator.CourseSlugMaximumLength);
+        var slug = baseSlug;
+        var suffix = SlugGenerator.FirstDuplicateSuffix;
+        var slugExists = await _courseRepository.SlugExistsAsync(slug);
+        while (slugExists)
         {
-            CourseStatus.Published when course.Status == CourseStatus.Published =>
-                Result.Failed("Khóa học đã được xuất bản."),
-            CourseStatus.Published when course.LessonCount == 0 =>
-                Result.Failed("Cần ít nhất 1 bài giảng để xuất bản khóa học."),
-            CourseStatus.Published => Result.Success(),
-            CourseStatus.Hidden when course.Status == CourseStatus.Published => Result.Success(),
-            CourseStatus.Hidden => Result.Failed("Chỉ ẩn được khóa học đang xuất bản."),
-            _ => Result.Failed("Không thể chuyển khóa học về trạng thái nháp.")
-        };
+            slug = SlugGenerator.AppendSuffix(baseSlug, suffix);
+            suffix++;
+            slugExists = await _courseRepository.SlugExistsAsync(slug);
+        }
+
+        return slug;
+    }
+
+    private static IResult CheckStatusTransition(Course course, CourseStatus requestedStatus)
+    {
+        switch (requestedStatus)
+        {
+            case CourseStatus.Published:
+                if (course.Status == CourseStatus.Published)
+                {
+                    return Result.Failed("Khóa học đã được xuất bản.");
+                }
+
+                if (course.LessonCount == 0)
+                {
+                    return Result.Failed("Cần ít nhất 1 bài giảng để xuất bản khóa học.");
+                }
+
+                return Result.Success();
+            case CourseStatus.Hidden:
+                if (course.Status != CourseStatus.Published)
+                {
+                    return Result.Failed("Chỉ ẩn được khóa học đang xuất bản.");
+                }
+
+                return Result.Success();
+            default:
+                return Result.Failed("Không thể chuyển khóa học về trạng thái nháp.");
+        }
+    }
 
     private async Task FillOptionsAsync(CreateCourse model, bool isAdmin)
     {
@@ -311,12 +387,16 @@ public class CourseService : ICourseService
     private async Task<List<SelectListItem>> GetInstructorOptionsAsync(Guid? selectedInstructorId)
     {
         var instructors = await _userRepository.GetListByRolesAsync(RoleConst.CourseOwners);
-        return instructors
-            .Select(instructor => new SelectListItem(
-                $"{instructor.FullName} ({instructor.Email})",
-                instructor.UserId.ToString(),
-                instructor.UserId == selectedInstructorId))
-            .ToList();
+        var options = new List<SelectListItem>();
+        foreach (var instructor in instructors)
+        {
+            var text = $"{instructor.FullName} ({instructor.Email})";
+            var isSelected = instructor.UserId == selectedInstructorId;
+            var option = new SelectListItem(text, instructor.UserId.ToString(), isSelected);
+            options.Add(option);
+        }
+
+        return options;
     }
 
     private static void ApplyChanges(Course course, CreateCourse model)
@@ -328,8 +408,9 @@ public class CourseService : ICourseService
         course.Level = model.Level;
     }
 
-    private static CourseViewItem ToViewItem(CourseItem course) =>
-        new()
+    private static CourseViewItem ToViewItem(CourseItem course)
+    {
+        var viewItem = new CourseViewItem
         {
             CourseId = course.CourseId,
             Title = course.Title,
@@ -342,4 +423,6 @@ public class CourseService : ICourseService
             EnrollmentCount = course.EnrollmentCount,
             LastModifiedDate = course.LastModifiedDate
         };
+        return viewItem;
+    }
 }

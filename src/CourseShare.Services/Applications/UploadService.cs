@@ -20,8 +20,21 @@ public class UploadService : IUploadService
         _options = options.Value;
     }
 
-    public int MaximumImageSizeInMegabytes => _options.MaximumImageSizeInMegabytes;
-    public int MaximumVideoSizeInMegabytes => _options.MaximumVideoSizeInMegabytes;
+    public int MaximumImageSizeInMegabytes
+    {
+        get
+        {
+            return _options.MaximumImageSizeInMegabytes;
+        }
+    }
+
+    public int MaximumVideoSizeInMegabytes
+    {
+        get
+        {
+            return _options.MaximumVideoSizeInMegabytes;
+        }
+    }
 
     public Task<IResultData<StoredFile>> SaveImageAsync(IFormFile file, string fieldName)
     {
@@ -50,24 +63,24 @@ public class UploadService : IUploadService
         var fileKind = FileKind.FindByExtension(rules.AllowedKinds, file.FileName);
         if (fileKind is null)
         {
-            return ResultData<StoredFile>.From(Result.InvalidField(rules.FieldName, rules.UnsupportedTypeMessage));
+            return ResultData<StoredFile>.InvalidField(rules.FieldName, rules.UnsupportedTypeMessage);
         }
 
         if (file.Length <= 0)
         {
-            return ResultData<StoredFile>.From(Result.InvalidField(rules.FieldName, "File rỗng."));
+            return ResultData<StoredFile>.InvalidField(rules.FieldName, "File rỗng.");
         }
 
         if (file.Length > rules.MaximumSizeInBytes)
         {
-            return ResultData<StoredFile>.From(Result.InvalidField(rules.FieldName, rules.TooLargeMessage));
+            return ResultData<StoredFile>.InvalidField(rules.FieldName, rules.TooLargeMessage);
         }
 
         await using var content = file.OpenReadStream();
         var header = await ReadHeaderAsync(content);
         if (!fileKind.MatchesSignature(header))
         {
-            return ResultData<StoredFile>.From(Result.InvalidField(rules.FieldName, rules.InvalidContentMessage));
+            return ResultData<StoredFile>.InvalidField(rules.FieldName, rules.InvalidContentMessage);
         }
 
         var relativePath = await _fileStorageRepository.SaveAsync(content, relativeDirectory, fileKind.Extension);

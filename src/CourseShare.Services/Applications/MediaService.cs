@@ -30,29 +30,37 @@ public class MediaService : IMediaService
     public async Task<IResultData<MediaFile>> GetLessonVideoAsync(Guid lessonId, Guid? userId, bool isAdmin)
     {
         var lesson = await _lessonRepository.GetByIdAsync(lessonId);
-        var course = lesson is null ? null : await _courseRepository.GetByIdAsync(lesson.CourseId);
-        if (lesson is null || course is null)
+        if (lesson is null)
         {
-            return ResultData<MediaFile>.From(Result.NotFound(VideoNotFoundMessage));
+            return ResultData<MediaFile>.NotFound(VideoNotFoundMessage);
+        }
+
+        var course = await _courseRepository.GetByIdAsync(lesson.CourseId);
+        if (course is null)
+        {
+            return ResultData<MediaFile>.NotFound(VideoNotFoundMessage);
         }
 
         var canManage = isAdmin || course.InstructorId == userId;
         if (!canManage && course.Status != CourseStatus.Published)
         {
-            return ResultData<MediaFile>.From(Result.NotFound(VideoNotFoundMessage));
+            return ResultData<MediaFile>.NotFound(VideoNotFoundMessage);
         }
 
-        var canWatch = canManage || lesson.IsPreview ||
-            (userId.HasValue && await _enrollmentRepository.ExistsAsync(userId.Value, course.Id));
+        var canWatch = await CanWatchAsync(lesson.IsPreview, canManage, userId, course.Id);
         if (!canWatch)
         {
-            return ResultData<MediaFile>.From(Result.Forbidden("Bạn cần đăng ký khóa học để xem video này."));
+            return ResultData<MediaFile>.Forbidden("Bạn cần đăng ký khóa học để xem video này.");
         }
 
         var physicalPath = _fileStorageRepository.FindPhysicalPath(lesson.VideoPath);
-        return physicalPath is null
-            ? ResultData<MediaFile>.From(Result.NotFound(VideoNotFoundMessage))
-            : ResultData<MediaFile>.SuccessData(new MediaFile(physicalPath, lesson.VideoContentType));
+        if (physicalPath is null)
+        {
+            return ResultData<MediaFile>.NotFound(VideoNotFoundMessage);
+        }
+
+        var mediaFile = new MediaFile(physicalPath, lesson.VideoContentType);
+        return ResultData<MediaFile>.SuccessData(mediaFile);
     }
 
     public async Task<IResultData<MediaFile>> GetThumbnailAsync(Guid courseId)
@@ -67,13 +75,41 @@ public class MediaService : IMediaService
         return FindImage(user?.AvatarPath);
     }
 
+    private async Task<bool> CanWatchAsync(bool isPreview, bool canManage, Guid? userId, Guid courseId)
+    {
+        if (canManage || isPreview)
+        {
+            return true;
+        }
+
+        if (!userId.HasValue)
+        {
+            return false;
+        }
+
+        return await _enrollmentRepository.ExistsAsync(userId.Value, courseId);
+    }
+
     private IResultData<MediaFile> FindImage(string? relativePath)
     {
-        var imageKind = relativePath is null ? null : FileKind.FindByExtension(FileKind.Images, relativePath);
-        var physicalPath = imageKind is null ? null : _fileStorageRepository.FindPhysicalPath(relativePath!);
+        if (relativePath is null)
+        {
+            return ResultData<MediaFile>.NotFound(ImageNotFoundMessage);
+        }
 
-        return physicalPath is null
-            ? ResultData<MediaFile>.From(Result.NotFound(ImageNotFoundMessage))
-            : ResultData<MediaFile>.SuccessData(new MediaFile(physicalPath, imageKind!.ContentType));
+        var imageKind = FileKind.FindByExtension(FileKind.Images, relativePath);
+        if (imageKind is null)
+        {
+            return ResultData<MediaFile>.NotFound(ImageNotFoundMessage);
+        }
+
+        var physicalPath = _fileStorageRepository.FindPhysicalPath(relativePath);
+        if (physicalPath is null)
+        {
+            return ResultData<MediaFile>.NotFound(ImageNotFoundMessage);
+        }
+
+        var mediaFile = new MediaFile(physicalPath, imageKind.ContentType);
+        return ResultData<MediaFile>.SuccessData(mediaFile);
     }
 }

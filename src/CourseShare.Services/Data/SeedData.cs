@@ -54,10 +54,17 @@ public class SeedData
     {
         foreach (var role in RoleConst.All)
         {
-            if (!await _roleManager.RoleExistsAsync(role))
+            var roleExists = await _roleManager.RoleExistsAsync(role);
+            if (roleExists)
             {
-                await _roleManager.CreateAsync(new IdentityRole<Guid>(role) { Id = Guid.NewGuid() });
+                continue;
             }
+
+            var identityRole = new IdentityRole<Guid>(role)
+            {
+                Id = Guid.NewGuid()
+            };
+            await _roleManager.CreateAsync(identityRole);
         }
     }
 
@@ -65,14 +72,19 @@ public class SeedData
     {
         if (string.IsNullOrWhiteSpace(_seedOptions.DefaultPassword))
         {
-            throw new InvalidOperationException("Seed:DefaultPassword chưa được cấu hình trong appsettings.Development.json.");
+            throw new InvalidOperationException("Seed:DefaultPassword chưa được cấu hình trong User Secrets.");
         }
 
         foreach (var account in SeedAccounts.All)
         {
-            var user = await _userManager.FindByEmailAsync(account.Email) ?? await CreateUserAsync(account);
+            var user = await _userManager.FindByEmailAsync(account.Email);
+            if (user is null)
+            {
+                user = await CreateUserAsync(account);
+            }
 
-            if (!await _userManager.IsInRoleAsync(user, account.Role))
+            var isInRole = await _userManager.IsInRoleAsync(user, account.Role);
+            if (!isInRole)
             {
                 await _userManager.AddToRoleAsync(user, account.Role);
             }
@@ -101,7 +113,8 @@ public class SeedData
         var result = await _userManager.CreateAsync(user, _seedOptions.DefaultPassword);
         if (!result.Succeeded)
         {
-            var errorDescriptions = string.Join("; ", result.Errors.Select(error => error.Description));
+            var descriptions = result.Errors.Select(error => error.Description);
+            var errorDescriptions = string.Join("; ", descriptions);
             throw new InvalidOperationException($"Không tạo được tài khoản seed {account.Email}: {errorDescriptions}");
         }
 
@@ -114,7 +127,8 @@ public class SeedData
         {
             var sampleCategory = SampleCatalog.Categories[index];
             var slug = SlugGenerator.Generate(sampleCategory.Name, SlugGenerator.CategorySlugMaximumLength);
-            if (await _dbContext.Categories.IgnoreQueryFilters().AnyAsync(category => category.Slug == slug))
+            var categoryExists = await _dbContext.Categories.IgnoreQueryFilters().AnyAsync(category => category.Slug == slug);
+            if (categoryExists)
             {
                 continue;
             }
@@ -153,13 +167,18 @@ public class SeedData
                 continue;
             }
 
-            var instructor = await _userManager.FindByEmailAsync(sampleCourse.InstructorEmail)
-                ?? throw new InvalidOperationException($"Chưa có tài khoản giảng viên seed {sampleCourse.InstructorEmail}.");
+            var instructor = await _userManager.FindByEmailAsync(sampleCourse.InstructorEmail);
+            if (instructor is null)
+            {
+                throw new InvalidOperationException($"Chưa có tài khoản giảng viên seed {sampleCourse.InstructorEmail}.");
+            }
 
-            var course = CreateCourse(sampleCourse, slug, categoryIdsByName[sampleCourse.CategoryName], instructor.Id,
-                firstPublishedDate.AddDays(courseIndex));
+            var categoryId = categoryIdsByName[sampleCourse.CategoryName];
+            var publishedDate = firstPublishedDate.AddDays(courseIndex);
+            var course = CreateCourse(sampleCourse, slug, categoryId, instructor.Id, publishedDate);
+            var lessons = CreateLessons(sampleCourse, course.Id, videoSizeInBytes);
             _dbContext.Courses.Add(course);
-            _dbContext.Lessons.AddRange(CreateLessons(sampleCourse, course.Id, videoSizeInBytes));
+            _dbContext.Lessons.AddRange(lessons);
             await _dbContext.SaveChangesAsync();
         }
     }
@@ -185,9 +204,12 @@ public class SeedData
         return course;
     }
 
-    private static IEnumerable<Lesson> CreateLessons(SampleCourse sampleCourse, Guid courseId, long videoSizeInBytes) =>
-        sampleCourse.Lessons.Select((sampleLesson, lessonIndex) =>
+    private static List<Lesson> CreateLessons(SampleCourse sampleCourse, Guid courseId, long videoSizeInBytes)
+    {
+        var lessons = new List<Lesson>();
+        for (var lessonIndex = 0; lessonIndex < sampleCourse.Lessons.Count; lessonIndex++)
         {
+            var sampleLesson = sampleCourse.Lessons[lessonIndex];
             var lesson = new Lesson
             {
                 CourseId = courseId,
@@ -202,8 +224,11 @@ public class SeedData
                 IsPreview = lessonIndex == 0
             };
             lesson.MarkCreated(null);
-            return lesson;
-        });
+            lessons.Add(lesson);
+        }
+
+        return lessons;
+    }
 
     private async Task FillMissingThumbnailAsync(Course course)
     {
@@ -265,7 +290,13 @@ public class SeedData
 
         foreach (var lessonId in completedLessonIds)
         {
-            var progress = new LessonProgress { UserId = studentId, CourseId = course.Id, LessonId = lessonId, CompletedDate = now };
+            var progress = new LessonProgress
+            {
+                UserId = studentId,
+                CourseId = course.Id,
+                LessonId = lessonId,
+                CompletedDate = now
+            };
             progress.MarkCreated(studentId);
             _dbContext.LessonProgresses.Add(progress);
         }
@@ -305,9 +336,13 @@ public class SeedData
         return relativePath;
     }
 
-    private string ToPhysicalPath(string relativePath) =>
-        Path.Combine(_storageOptions.RootPath, relativePath.Replace('/', Path.DirectorySeparatorChar));
+    private string ToPhysicalPath(string relativePath)
+    {
+        return Path.Combine(_storageOptions.RootPath, relativePath.Replace('/', Path.DirectorySeparatorChar));
+    }
 
-    private static string StableFileNameFor(string courseSlug) =>
-        Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(courseSlug))).ToLowerInvariant();
+    private static string StableFileNameFor(string courseSlug)
+    {
+        return Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(courseSlug))).ToLowerInvariant();
+    }
 }

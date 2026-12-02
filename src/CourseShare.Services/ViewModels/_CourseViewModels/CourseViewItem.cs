@@ -16,7 +16,19 @@ public class CourseViewItem
     public int EnrollmentCount { get; set; }
     public DateTime LastModifiedDate { get; set; }
 
-    public string StatusLabel => EnumHelper.GetDisplayName(Status);
-    public bool CanPublish => Status != CourseStatus.Published;
-    public bool CanHide => Status == CourseStatus.Published;
+    public string StatusLabel
+    {
+        get
+        {
+            return EnumHelper.GetDisplayName(Status);
+        }
+    }
+
+    public bool CanHide
+    {
+        get
+        {
+            return Status == CourseStatus.Published;
+        }
+    }
 }

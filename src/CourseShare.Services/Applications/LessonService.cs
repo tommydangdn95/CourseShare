@@ -40,13 +40,8 @@ public class LessonService : ILessonService
 
         var course = courseResult.Data!;
         var lessons = await _lessonRepository.GetListByCourseAsync(courseId);
-        return ResultData<LessonList>.SuccessData(new LessonList
-        {
-            CourseId = course.Id,
-            CourseTitle = course.Title,
-            CourseSlug = course.Slug,
-            CourseStatus = course.Status,
-            Items = lessons.Select(lesson => new LessonViewItem
+        var lessonViewItems = lessons
+            .Select(lesson => new LessonViewItem
             {
                 LessonId = lesson.LessonId,
                 Title = lesson.Title,
@@ -54,8 +49,18 @@ public class LessonService : ILessonService
                 FileSizeBytes = lesson.FileSizeBytes,
                 IsPreview = lesson.IsPreview,
                 OrderIndex = lesson.OrderIndex
-            }).ToList()
-        });
+            })
+            .ToList();
+
+        var lessonList = new LessonList
+        {
+            CourseId = course.Id,
+            CourseTitle = course.Title,
+            CourseSlug = course.Slug,
+            CourseStatus = course.Status,
+            Items = lessonViewItems
+        };
+        return ResultData<LessonList>.SuccessData(lessonList);
     }
 
     public async Task<IResultData<CreateLesson>> GetForCreateAsync(Guid courseId, Guid userId, bool isAdmin)
@@ -66,12 +71,13 @@ public class LessonService : ILessonService
             return ResultData<CreateLesson>.From(courseResult);
         }
 
-        return ResultData<CreateLesson>.SuccessData(new CreateLesson
+        var model = new CreateLesson
         {
             CourseId = courseId,
             CourseTitle = courseResult.Data!.Title,
             MaximumVideoSizeInMegabytes = _uploadService.MaximumVideoSizeInMegabytes
-        });
+        };
+        return ResultData<CreateLesson>.SuccessData(model);
     }
 
     public async Task<IResultData<UpdateLesson>> GetForEditAsync(Guid lessonId, Guid userId, bool isAdmin)
@@ -83,7 +89,7 @@ public class LessonService : ILessonService
         }
 
         var (lesson, course) = lessonResult.Data;
-        return ResultData<UpdateLesson>.SuccessData(new UpdateLesson
+        var model = new UpdateLesson
         {
             LessonId = lesson.Id,
             CourseId = course.Id,
@@ -96,7 +102,8 @@ public class LessonService : ILessonService
             FileSizeBytes = lesson.FileSizeBytes,
             VideoUrl = MediaUrls.ForLessonVideo(lesson.Id),
             MaximumVideoSizeInMegabytes = _uploadService.MaximumVideoSizeInMegabytes
-        });
+        };
+        return ResultData<UpdateLesson>.SuccessData(model);
     }
 
     public async Task<IResultData<Guid>> CreateAsync(CreateLesson model, Guid userId, bool isAdmin)
@@ -109,7 +116,7 @@ public class LessonService : ILessonService
 
         if (model.Video is null)
         {
-            return ResultData<Guid>.From(Result.InvalidField(nameof(CreateLesson.Video), "Vui lòng chọn file video."));
+            return ResultData<Guid>.InvalidField(nameof(CreateLesson.Video), "Vui lòng chọn file video.");
         }
 
         var videoResult = await _uploadService.SaveVideoAsync(model.Video, nameof(CreateLesson.Video));
@@ -119,10 +126,11 @@ public class LessonService : ILessonService
         }
 
         var course = courseResult.Data!;
+        var highestOrderIndex = await _lessonRepository.GetMaxOrderIndexAsync(course.Id);
         var lesson = new Lesson
         {
             CourseId = course.Id,
-            OrderIndex = await _lessonRepository.GetMaxOrderIndexAsync(course.Id) + 1
+            OrderIndex = highestOrderIndex + 1
         };
         ApplyChanges(lesson, model);
         ApplyVideo(lesson, videoResult.Data!, model.DurationSeconds);
@@ -132,9 +140,10 @@ public class LessonService : ILessonService
         course.TotalDurationSeconds += lesson.DurationSeconds;
         course.MarkUpdated(userId);
 
-        if (!await _lessonRepository.CreateAsync(lesson, course))
+        var isCreated = await _lessonRepository.CreateAsync(lesson, course);
+        if (!isCreated)
         {
-            return ResultData<Guid>.From(Result.Failed("Không lưu được bài giảng."));
+            return ResultData<Guid>.Failed("Không lưu được bài giảng.");
         }
 
         _catalogCache.InvalidateCatalogFor(course.Id, course.Slug);
@@ -160,16 +169,18 @@ public class LessonService : ILessonService
 
             var previousDurationSeconds = lesson.DurationSeconds;
             ApplyVideo(lesson, videoResult.Data!, model.DurationSeconds);
-            course.TotalDurationSeconds = Math.Max(0, course.TotalDurationSeconds - previousDurationSeconds + lesson.DurationSeconds);
+            var newTotalDurationSeconds = course.TotalDurationSeconds - previousDurationSeconds + lesson.DurationSeconds;
+            course.TotalDurationSeconds = Math.Max(0, newTotalDurationSeconds);
         }
 
         ApplyChanges(lesson, model);
         lesson.MarkUpdated(userId);
         course.MarkUpdated(userId);
 
-        if (!await _lessonRepository.UpdateAsync(lesson, course))
+        var isUpdated = await _lessonRepository.UpdateAsync(lesson, course);
+        if (!isUpdated)
         {
-            return ResultData<Guid>.From(Result.Failed("Không lưu được bài giảng."));
+            return ResultData<Guid>.Failed("Không lưu được bài giảng.");
         }
 
         _catalogCache.InvalidateCatalogFor(course.Id, course.Slug);
@@ -197,15 +208,19 @@ public class LessonService : ILessonService
 
         course.MarkUpdated(userId);
 
-        if (!await _lessonRepository.DeleteAsync(lesson, course, userId))
+        var isDeleted = await _lessonRepository.DeleteAsync(lesson, course, userId);
+        if (!isDeleted)
         {
             return Result.Failed("Không xóa được bài giảng.");
         }
 
         _catalogCache.InvalidateCatalogFor(course.Id, course.Slug);
-        return Result.Success(courseWasHidden
-            ? "Đã xóa bài giảng. Khóa học không còn bài nào nên đã được chuyển sang trạng thái ẩn."
-            : "Đã xóa bài giảng.");
+        if (courseWasHidden)
+        {
+            return Result.Success("Đã xóa bài giảng. Khóa học không còn bài nào nên đã được chuyển sang trạng thái ẩn.");
+        }
+
+        return Result.Success("Đã xóa bài giảng.");
     }
 
     public async Task<IResult> ReorderAsync(ReorderLesson model, Guid userId, bool isAdmin)
@@ -233,7 +248,8 @@ public class LessonService : ILessonService
             lesson.MarkUpdated(userId);
         }
 
-        if (!await _lessonRepository.ReorderAsync(lessons))
+        var isReordered = await _lessonRepository.ReorderAsync(lessons);
+        if (!isReordered)
         {
             return Result.Failed("Không lưu được thứ tự bài giảng.");
         }
@@ -248,12 +264,15 @@ public class LessonService : ILessonService
         var course = await _courseRepository.GetByIdAsync(courseId);
         if (course is null)
         {
-            return ResultData<Course>.From(Result.NotFound(CourseNotFoundMessage));
+            return ResultData<Course>.NotFound(CourseNotFoundMessage);
         }
 
-        return isAdmin || course.InstructorId == userId
-            ? ResultData<Course>.SuccessData(course)
-            : ResultData<Course>.From(Result.Forbidden(ForbiddenMessage));
+        if (!isAdmin && course.InstructorId != userId)
+        {
+            return ResultData<Course>.Forbidden(ForbiddenMessage);
+        }
+
+        return ResultData<Course>.SuccessData(course);
     }
 
     private async Task<IResultData<(Lesson Lesson, Course Course)>> FindManageableLessonAsync(Guid lessonId, Guid userId,
@@ -262,13 +281,16 @@ public class LessonService : ILessonService
         var lesson = await _lessonRepository.GetByIdAsync(lessonId);
         if (lesson is null)
         {
-            return ResultData<(Lesson, Course)>.From(Result.NotFound(LessonNotFoundMessage));
+            return ResultData<(Lesson, Course)>.NotFound(LessonNotFoundMessage);
         }
 
         var courseResult = await FindManageableCourseAsync(lesson.CourseId, userId, isAdmin);
-        return courseResult.IsSuccess
-            ? ResultData<(Lesson, Course)>.SuccessData((lesson, courseResult.Data!))
-            : ResultData<(Lesson, Course)>.From(courseResult);
+        if (!courseResult.IsSuccess)
+        {
+            return ResultData<(Lesson, Course)>.From(courseResult);
+        }
+
+        return ResultData<(Lesson, Course)>.SuccessData((lesson, courseResult.Data!));
     }
 
     private static void ApplyChanges(Lesson lesson, LessonForm model)

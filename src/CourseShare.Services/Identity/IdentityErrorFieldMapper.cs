@@ -18,10 +18,12 @@ public static class IdentityErrorFieldMapper
         nameof(IdentityErrorDescriber.InvalidUserName)
     };
 
-    public static IReadOnlyDictionary<string, string> ToFieldErrors(IEnumerable<IdentityError> errors, string passwordFieldName) =>
-        errors
+    public static IReadOnlyDictionary<string, string> ToFieldErrors(IEnumerable<IdentityError> errors, string passwordFieldName)
+    {
+        return errors
             .GroupBy(error => FieldFor(error.Code, passwordFieldName))
             .ToDictionary(group => group.Key, group => group.First().Description);
+    }
 
     private static string FieldFor(string errorCode, string passwordFieldName)
     {

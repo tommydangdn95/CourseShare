@@ -4,5 +4,11 @@ namespace CourseShare.App.Controllers.Management;
 
 public abstract class ManagementControllerBase : BaseController
 {
-    protected string ManagementBasePath => ManagementArea.BasePathFor(RouteData.Values["area"] as string);
+    protected string ManagementBasePath
+    {
+        get
+        {
+            return ManagementArea.BasePathFor(RouteData.Values["area"] as string);
+        }
+    }
 }

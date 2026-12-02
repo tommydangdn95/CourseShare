@@ -8,12 +8,10 @@ using CourseShare.Services.Options;
 using CourseShare.Services.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
-namespace CourseShare.Services.Extensions;
+namespace CourseShare.App.Infrastructure.Startup;
 
-public static class ServiceCollectionExtensions
+public static class ApplicationServiceExtensions
 {
     private const string ConnectionStringName = "DefaultConnection";
     private const int PasswordMinimumLength = 8;
@@ -24,26 +22,52 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddDbContext<AppDbContext>(options =>
-            options.UseSqlServer(configuration.GetConnectionString(ConnectionStringName)));
-
+        services.AddDbContext<AppDbContext>(ConfigureDbContext);
         services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(ConfigureIdentity)
             .AddEntityFrameworkStores<AppDbContext>()
             .AddDefaultTokenProviders()
             .AddErrorDescriber<VietnameseIdentityErrorDescriber>()
             .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>();
-        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = SecurityStampValidationInterval);
+        services.Configure<SecurityStampValidatorOptions>(ConfigureSecurityStampValidator);
 
         services.AddMemoryCache();
         services.AddSingleton<ICatalogCache, CatalogCache>();
-        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
-        services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
+
+        var storageSection = configuration.GetSection(StorageOptions.SectionName);
+        var seedSection = configuration.GetSection(SeedOptions.SectionName);
+        services.Configure<StorageOptions>(storageSection);
+        services.Configure<SeedOptions>(seedSection);
 
         AddRepositories(services);
         AddApplications(services);
 
         services.AddTransient<SeedData>();
         return services;
+    }
+
+    private static void ConfigureDbContext(IServiceProvider serviceProvider, DbContextOptionsBuilder options)
+    {
+        var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+        var connectionString = configuration.GetConnectionString(ConnectionStringName);
+        options.UseSqlServer(connectionString);
+    }
+
+    private static void ConfigureIdentity(IdentityOptions options)
+    {
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = PasswordMinimumLength;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Lockout.MaxFailedAccessAttempts = MaximumFailedAccessAttempts;
+        options.Lockout.DefaultLockoutTimeSpan = LockoutDuration;
+        options.Lockout.AllowedForNewUsers = true;
+    }
+
+    private static void ConfigureSecurityStampValidator(SecurityStampValidatorOptions options)
+    {
+        options.ValidationInterval = SecurityStampValidationInterval;
     }
 
     private static void AddRepositories(IServiceCollection services)
@@ -71,18 +95,5 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILearningService, LearningService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IMediaService, MediaService>();
-    }
-
-    private static void ConfigureIdentity(IdentityOptions options)
-    {
-        options.User.RequireUniqueEmail = true;
-        options.Password.RequiredLength = PasswordMinimumLength;
-        options.Password.RequireDigit = true;
-        options.Password.RequireLowercase = true;
-        options.Password.RequireUppercase = true;
-        options.Password.RequireNonAlphanumeric = false;
-        options.Lockout.MaxFailedAccessAttempts = MaximumFailedAccessAttempts;
-        options.Lockout.DefaultLockoutTimeSpan = LockoutDuration;
-        options.Lockout.AllowedForNewUsers = true;
     }
 }

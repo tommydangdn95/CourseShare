@@ -28,23 +28,32 @@ public class EnrollmentService : IEnrollmentService
     {
         if (!isStudent)
         {
-            return ResultData<EnrollmentResult>.From(Result.Forbidden("Chỉ tài khoản học viên mới đăng ký được khóa học."));
+            return ResultData<EnrollmentResult>.Forbidden("Chỉ tài khoản học viên mới đăng ký được khóa học.");
         }
 
         var course = await _courseRepository.GetByIdAsync(model.CourseId);
         if (course is null || course.Status != CourseStatus.Published)
         {
-            return ResultData<EnrollmentResult>.From(Result.NotFound("Khóa học không tồn tại hoặc chưa được công khai."));
+            return ResultData<EnrollmentResult>.NotFound("Khóa học không tồn tại hoặc chưa được công khai.");
         }
 
         var enrollment = await _enrollmentRepository.GetIncludingDeletedAsync(userId, course.Id);
         if (enrollment is { IsDeleted: false })
         {
-            return ResultData<EnrollmentResult>.SuccessData(AlreadyEnrolledMessage, ToResult(course));
+            var currentResult = ToResult(course.EnrollmentCount);
+            return ResultData<EnrollmentResult>.SuccessData(AlreadyEnrolledMessage, currentResult);
         }
 
         var isNewEnrollment = enrollment is null;
-        enrollment ??= new Enrollment { UserId = userId, CourseId = course.Id };
+        if (enrollment is null)
+        {
+            enrollment = new Enrollment
+            {
+                UserId = userId,
+                CourseId = course.Id
+            };
+        }
+
         PrepareEnrollment(enrollment, isNewEnrollment, userId);
         course.EnrollmentCount += 1;
 
@@ -54,12 +63,13 @@ public class EnrollmentService : IEnrollmentService
         }
         catch (DbUpdateException)
         {
-            return ResultData<EnrollmentResult>.SuccessData(AlreadyEnrolledMessage,
-                new EnrollmentResult { EnrollmentCount = course.EnrollmentCount - 1 });
+            var unchangedResult = ToResult(course.EnrollmentCount - 1);
+            return ResultData<EnrollmentResult>.SuccessData(AlreadyEnrolledMessage, unchangedResult);
         }
 
         _catalogCache.InvalidateCourse(course.Id, course.Slug);
-        return ResultData<EnrollmentResult>.SuccessData("Đã đăng ký khóa học.", ToResult(course));
+        var enrolledResult = ToResult(course.EnrollmentCount);
+        return ResultData<EnrollmentResult>.SuccessData("Đã đăng ký khóa học.", enrolledResult);
     }
 
     public async Task<IResultData<EnrollmentResult>> DeleteAsync(DeleteEnrollment model, Guid userId)
@@ -67,25 +77,27 @@ public class EnrollmentService : IEnrollmentService
         var enrollment = await _enrollmentRepository.GetAsync(userId, model.CourseId);
         if (enrollment is null)
         {
-            return ResultData<EnrollmentResult>.From(Result.NotFound("Bạn chưa đăng ký khóa học này."));
+            return ResultData<EnrollmentResult>.NotFound("Bạn chưa đăng ký khóa học này.");
         }
 
         var course = await _courseRepository.GetByIdAsync(model.CourseId);
         if (course is null)
         {
-            return ResultData<EnrollmentResult>.From(Result.NotFound("Không tìm thấy khóa học."));
+            return ResultData<EnrollmentResult>.NotFound("Không tìm thấy khóa học.");
         }
 
         enrollment.MarkDeleted(userId);
         course.EnrollmentCount = Math.Max(0, course.EnrollmentCount - 1);
 
-        if (!await _enrollmentRepository.CancelAsync(enrollment, course, userId))
+        var isCancelled = await _enrollmentRepository.CancelAsync(enrollment, course, userId);
+        if (!isCancelled)
         {
-            return ResultData<EnrollmentResult>.From(Result.Failed("Không hủy được đăng ký."));
+            return ResultData<EnrollmentResult>.Failed("Không hủy được đăng ký.");
         }
 
         _catalogCache.InvalidateCourse(course.Id, course.Slug);
-        return ResultData<EnrollmentResult>.SuccessData("Đã hủy đăng ký khóa học.", ToResult(course));
+        var cancelledResult = ToResult(course.EnrollmentCount);
+        return ResultData<EnrollmentResult>.SuccessData("Đã hủy đăng ký khóa học.", cancelledResult);
     }
 
     private static void PrepareEnrollment(Enrollment enrollment, bool isNewEnrollment, Guid userId)
@@ -103,5 +115,12 @@ public class EnrollmentService : IEnrollmentService
         enrollment.CompletedDate = null;
     }
 
-    private static EnrollmentResult ToResult(Course course) => new() { EnrollmentCount = course.EnrollmentCount };
+    private static EnrollmentResult ToResult(int enrollmentCount)
+    {
+        var result = new EnrollmentResult
+        {
+            EnrollmentCount = enrollmentCount
+        };
+        return result;
+    }
 }

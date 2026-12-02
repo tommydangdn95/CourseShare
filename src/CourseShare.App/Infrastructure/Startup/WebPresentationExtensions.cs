@@ -4,6 +4,7 @@ using System.Text.Unicode;
 using CourseShare.App.Infrastructure.Http;
 using CourseShare.App.Infrastructure.Session;
 using CourseShare.Services.Options;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.WebEncoders;
@@ -21,45 +22,61 @@ public static class WebPresentationExtensions
     public static IServiceCollection AddWebPresentation(this IServiceCollection services)
     {
         services.AddDataProtection().SetApplicationName(DataProtectionApplicationName);
-        services.AddRouting(options => options.LowercaseUrls = true);
-
-        services
-            .AddControllersWithViews(options =>
-            {
-                options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
-                options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
-                VietnameseModelBindingMessages.Apply(options.ModelBindingMessageProvider);
-            })
-            .AddJsonOptions(options =>
-            {
-                options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
-                options.JsonSerializerOptions.Encoder = JavaScriptEncoder.Create(UnicodeRanges.All);
-                options.AllowInputFormatterExceptionMessages = false;
-            });
-
-        services.AddAntiforgery(options =>
-        {
-            options.HeaderName = AntiforgeryHeaderName;
-            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-        });
-
-        services.AddSession(options =>
-        {
-            options.Cookie.Name = SessionCookieName;
-            options.Cookie.HttpOnly = true;
-            options.Cookie.IsEssential = true;
-            options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-            options.IdleTimeout = SessionIdleTimeout;
-        });
-
-        services.Configure<WebEncoderOptions>(options =>
-            options.TextEncoderSettings = new TextEncoderSettings(UnicodeRanges.All));
-
-        services.AddOptions<StorageOptions>().PostConfigure<IHostEnvironment>((options, environment) =>
-            options.RootPath = StoragePaths.ToAbsolutePath(options.RootPath, environment));
-
+        services.AddRouting(ConfigureRouting);
+        services.AddControllersWithViews(ConfigureMvc).AddJsonOptions(ConfigureJson);
+        services.AddAntiforgery(ConfigureAntiforgery);
+        services.AddSession(ConfigureSession);
+        services.Configure<WebEncoderOptions>(ConfigureWebEncoder);
+        services.AddOptions<StorageOptions>().PostConfigure<IHostEnvironment>(ConfigureStoragePath);
         services.AddHttpContextAccessor();
         services.AddScoped<RecentlyViewedCourses>();
         return services;
+    }
+
+    private static void ConfigureRouting(RouteOptions options)
+    {
+        options.LowercaseUrls = true;
+    }
+
+    private static void ConfigureMvc(MvcOptions options)
+    {
+        var antiforgeryFilter = new AutoValidateAntiforgeryTokenAttribute();
+        options.Filters.Add(antiforgeryFilter);
+        options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+        VietnameseModelBindingMessages.Apply(options.ModelBindingMessageProvider);
+    }
+
+    private static void ConfigureJson(JsonOptions options)
+    {
+        var encoder = JavaScriptEncoder.Create(UnicodeRanges.All);
+        options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+        options.JsonSerializerOptions.Encoder = encoder;
+        options.AllowInputFormatterExceptionMessages = false;
+    }
+
+    private static void ConfigureAntiforgery(AntiforgeryOptions options)
+    {
+        options.HeaderName = AntiforgeryHeaderName;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    }
+
+    private static void ConfigureSession(SessionOptions options)
+    {
+        options.Cookie.Name = SessionCookieName;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.IsEssential = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.IdleTimeout = SessionIdleTimeout;
+    }
+
+    private static void ConfigureWebEncoder(WebEncoderOptions options)
+    {
+        var encoderSettings = new TextEncoderSettings(UnicodeRanges.All);
+        options.TextEncoderSettings = encoderSettings;
+    }
+
+    private static void ConfigureStoragePath(StorageOptions options, IHostEnvironment environment)
+    {
+        options.RootPath = StoragePaths.ToAbsolutePath(options.RootPath, environment);
     }
 }

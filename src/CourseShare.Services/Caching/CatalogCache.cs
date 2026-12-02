@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Primitives;
 
@@ -14,23 +15,28 @@ public sealed class CatalogCache : ICatalogCache
         _memoryCache = memoryCache;
     }
 
-    public async Task<TValue> GetOrCreateAsync<TValue>(CacheEntry entry, Func<Task<TValue>> valueFactory)
+    public bool TryGetValue<TValue>(CacheEntry entry, [NotNullWhen(true)] out TValue? value)
     {
         if (_memoryCache.TryGetValue(entry.Key, out TValue? cachedValue) && cachedValue is not null)
         {
-            return cachedValue;
+            value = cachedValue;
+            return true;
         }
 
-        var value = await valueFactory();
-        if (value is not null)
-        {
-            _memoryCache.Set(entry.Key, value, CreateOptions(entry));
-        }
-
-        return value;
+        value = default;
+        return false;
     }
 
-    public void InvalidateCategories() => _memoryCache.Remove(CacheKeys.CategoriesAll);
+    public void Set<TValue>(CacheEntry entry, TValue value)
+    {
+        var options = CreateOptions(entry);
+        _memoryCache.Set(entry.Key, value, options);
+    }
+
+    public void InvalidateCategories()
+    {
+        _memoryCache.Remove(CacheKeys.CategoriesAll);
+    }
 
     public void InvalidateCourseListings()
     {
@@ -47,8 +53,10 @@ public sealed class CatalogCache : ICatalogCache
 
     public void InvalidateCourse(Guid courseId, string slug)
     {
-        _memoryCache.Remove(CacheKeys.CourseDetail(slug));
-        _memoryCache.Remove(CacheKeys.CourseLessons(courseId));
+        var detailKey = CacheKeys.CourseDetail(slug);
+        var lessonsKey = CacheKeys.CourseLessons(courseId);
+        _memoryCache.Remove(detailKey);
+        _memoryCache.Remove(lessonsKey);
     }
 
     public void InvalidateCatalogFor(Guid courseId, string slug)
@@ -71,7 +79,8 @@ public sealed class CatalogCache : ICatalogCache
         {
             lock (_listingsTokenLock)
             {
-                options.AddExpirationToken(new CancellationChangeToken(_listingsTokenSource.Token));
+                var expirationToken = new CancellationChangeToken(_listingsTokenSource.Token);
+                options.AddExpirationToken(expirationToken);
             }
         }
 

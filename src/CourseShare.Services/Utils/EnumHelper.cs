@@ -12,8 +12,9 @@ public static class EnumHelper
         return member?.GetCustomAttribute<DisplayAttribute>()?.GetName() ?? value.ToString();
     }
 
-    public static List<SelectListItem> ToSelectList<TEnum>(TEnum? selectedValue = null) where TEnum : struct, Enum =>
-        Enum.GetValues<TEnum>()
+    public static List<SelectListItem> ToSelectList<TEnum>(TEnum? selectedValue = null) where TEnum : struct, Enum
+    {
+        return Enum.GetValues<TEnum>()
             .Select(value => new SelectListItem
             {
                 Value = value.ToString(),
@@ -21,4 +22,5 @@ public static class EnumHelper
                 Selected = selectedValue.HasValue && selectedValue.Value.Equals(value)
             })
             .ToList();
+    }
 }

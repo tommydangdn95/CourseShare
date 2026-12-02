@@ -6,8 +6,10 @@ public static class StoragePaths
 {
     private static readonly string[] RequiredSubdirectories = { UploadConst.VideoDirectory, UploadConst.ImageDirectory };
 
-    public static string ToAbsolutePath(string rootPath, IHostEnvironment environment) =>
-        Path.GetFullPath(Path.Combine(environment.ContentRootPath, rootPath));
+    public static string ToAbsolutePath(string rootPath, IHostEnvironment environment)
+    {
+        return Path.GetFullPath(Path.Combine(environment.ContentRootPath, rootPath));
+    }
 
     public static void EnsureDirectoriesExist(string rootPath)
     {

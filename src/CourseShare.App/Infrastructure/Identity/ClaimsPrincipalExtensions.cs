@@ -6,11 +6,15 @@ namespace CourseShare.App.Infrastructure.Identity;
 
 public static class ClaimsPrincipalExtensions
 {
-    public static Guid? GetUserId(this ClaimsPrincipal user) =>
-        Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : null;
+    public static Guid? GetUserId(this ClaimsPrincipal user)
+    {
+        return Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : null;
+    }
 
-    public static string GetFullName(this ClaimsPrincipal user) =>
-        user.FindFirstValue(AppClaimsPrincipalFactory.FullNameClaimType) ?? user.Identity?.Name ?? string.Empty;
+    public static string GetFullName(this ClaimsPrincipal user)
+    {
+        return user.FindFirstValue(AppClaimsPrincipalFactory.FullNameClaimType) ?? user.Identity?.Name ?? string.Empty;
+    }
 
     public static string? GetAvatarUrl(this ClaimsPrincipal user)
     {

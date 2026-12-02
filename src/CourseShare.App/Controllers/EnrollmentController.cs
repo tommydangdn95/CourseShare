@@ -24,7 +24,8 @@ public sealed class EnrollmentController : BaseController
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _enrollmentService.CreateAsync(model, CurrentUserId, IsStudent));
+        var result = await _enrollmentService.CreateAsync(model, CurrentUserId, IsStudent);
+        return ToApiResponse(result);
     }
 
     [HttpPost("delete")]
@@ -35,6 +36,7 @@ public sealed class EnrollmentController : BaseController
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _enrollmentService.DeleteAsync(model, CurrentUserId));
+        var result = await _enrollmentService.DeleteAsync(model, CurrentUserId);
+        return ToApiResponse(result);
     }
 }

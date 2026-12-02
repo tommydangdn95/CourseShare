@@ -14,7 +14,19 @@ public class UserViewItem
     public string? AvatarUrl { get; set; }
     public DateTime CreatedDate { get; set; }
 
-    public bool IsAdmin => Role == RoleConst.Admin;
-    public bool CanChange => !IsAdmin && !IsCurrentUser;
-    public bool IsInstructor => Role == RoleConst.Instructor;
+    public bool IsAdmin
+    {
+        get
+        {
+            return Role == RoleConst.Admin;
+        }
+    }
+
+    public bool CanChange
+    {
+        get
+        {
+            return !IsAdmin && !IsCurrentUser;
+        }
+    }
 }

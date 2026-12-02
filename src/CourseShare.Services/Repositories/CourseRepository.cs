@@ -43,17 +43,25 @@ public class CourseRepository : ICourseRepository
         return affectedRows > 0;
     }
 
-    public Task<Course?> GetByIdAsync(Guid courseId) =>
-        _dbContext.Courses.FirstOrDefaultAsync(course => course.Id == courseId);
+    public Task<Course?> GetByIdAsync(Guid courseId)
+    {
+        return _dbContext.Courses.FirstOrDefaultAsync(course => course.Id == courseId);
+    }
 
-    public Task<Course?> GetBySlugAsync(string slug) =>
-        _dbContext.Courses.AsNoTracking().FirstOrDefaultAsync(course => course.Slug == slug);
+    public Task<Course?> GetBySlugAsync(string slug)
+    {
+        return _dbContext.Courses.AsNoTracking().FirstOrDefaultAsync(course => course.Slug == slug);
+    }
 
-    public Task<bool> SlugExistsAsync(string slug) =>
-        _dbContext.Courses.IgnoreQueryFilters().AnyAsync(course => course.Slug == slug);
+    public Task<bool> SlugExistsAsync(string slug)
+    {
+        return _dbContext.Courses.IgnoreQueryFilters().AnyAsync(course => course.Slug == slug);
+    }
 
-    public Task<int> CountByCategoryAsync(Guid categoryId) =>
-        _dbContext.Courses.CountAsync(course => course.CategoryId == categoryId);
+    public Task<int> CountByCategoryAsync(Guid categoryId)
+    {
+        return _dbContext.Courses.CountAsync(course => course.CategoryId == categoryId);
+    }
 
     public Task<int> CountAsync(Guid? instructorId, CourseStatus? status)
     {
@@ -72,10 +80,12 @@ public class CourseRepository : ICourseRepository
         return query.CountAsync();
     }
 
-    public Task<int> SumEnrollmentsAsync(Guid instructorId) =>
-        _dbContext.Courses.AsNoTracking()
+    public Task<int> SumEnrollmentsAsync(Guid instructorId)
+    {
+        return _dbContext.Courses.AsNoTracking()
             .Where(course => course.InstructorId == instructorId)
             .SumAsync(course => course.EnrollmentCount);
+    }
 
     public async Task<PagedResult<CourseItem>> GetListAsync(GetListCourseCriteria criteria)
     {
@@ -90,37 +100,41 @@ public class CourseRepository : ICourseRepository
         return new PagedResult<CourseItem>(items, totalCount, criteria.Page, criteria.RowsPerPage);
     }
 
-    public Task<List<CourseItem>> GetPublishedByIdsAsync(IReadOnlyCollection<Guid> courseIds) =>
-        SelectItems(_dbContext.Courses.AsNoTracking()
-                .Where(course => course.Status == CourseStatus.Published && courseIds.Contains(course.Id)))
+    public Task<List<CourseItem>> GetPublishedByIdsAsync(IReadOnlyCollection<Guid> courseIds)
+    {
+        return SelectItems(_dbContext.Courses.AsNoTracking()
+            .Where(course => course.Status == CourseStatus.Published && courseIds.Contains(course.Id)))
             .ToListAsync();
+    }
 
-    public Task<CourseDetailItem?> GetDetailBySlugAsync(string slug) =>
-        (from course in _dbContext.Courses.AsNoTracking()
-         where course.Slug == slug
-         join category in _dbContext.Categories on course.CategoryId equals category.Id
-         join instructor in _dbContext.Users on course.InstructorId equals instructor.Id
-         select new CourseDetailItem
-         {
-             CourseId = course.Id,
-             Title = course.Title,
-             Slug = course.Slug,
-             ShortDescription = course.ShortDescription,
-             Description = course.Description,
-             ThumbnailPath = course.ThumbnailPath,
-             Level = course.Level,
-             Status = course.Status,
-             CategoryName = category.Name,
-             InstructorId = instructor.Id,
-             InstructorName = instructor.FullName,
-             InstructorBio = instructor.Bio,
-             InstructorAvatarPath = instructor.AvatarPath,
-             LessonCount = course.LessonCount,
-             TotalDurationSeconds = course.TotalDurationSeconds,
-             EnrollmentCount = course.EnrollmentCount,
-             PublishedDate = course.PublishedDate
-         })
-        .FirstOrDefaultAsync();
+    public Task<CourseDetailItem?> GetDetailBySlugAsync(string slug)
+    {
+        return (from course in _dbContext.Courses.AsNoTracking()
+            where course.Slug == slug
+            join category in _dbContext.Categories on course.CategoryId equals category.Id
+            join instructor in _dbContext.Users on course.InstructorId equals instructor.Id
+            select new CourseDetailItem
+            {
+                CourseId = course.Id,
+                Title = course.Title,
+                Slug = course.Slug,
+                ShortDescription = course.ShortDescription,
+                Description = course.Description,
+                ThumbnailPath = course.ThumbnailPath,
+                Level = course.Level,
+                Status = course.Status,
+                CategoryName = category.Name,
+                InstructorId = instructor.Id,
+                InstructorName = instructor.FullName,
+                InstructorBio = instructor.Bio,
+                InstructorAvatarPath = instructor.AvatarPath,
+                LessonCount = course.LessonCount,
+                TotalDurationSeconds = course.TotalDurationSeconds,
+                EnrollmentCount = course.EnrollmentCount,
+                PublishedDate = course.PublishedDate
+            })
+            .FirstOrDefaultAsync();
+    }
 
     private IQueryable<Course> FilterCourses(GetListCourseCriteria criteria)
     {
@@ -155,46 +169,54 @@ public class CourseRepository : ICourseRepository
         return query;
     }
 
-    private static IQueryable<Course> Sort(IQueryable<Course> query, CourseSortOrder sortOrder) =>
-        sortOrder switch
+    private static IQueryable<Course> Sort(IQueryable<Course> query, CourseSortOrder sortOrder)
+    {
+        switch (sortOrder)
         {
-            CourseSortOrder.MostPopular => query
-                .OrderByDescending(course => course.EnrollmentCount)
-                .ThenByDescending(course => course.PublishedDate)
-                .ThenBy(course => course.Id),
-            CourseSortOrder.TitleAscending => query
-                .OrderBy(course => course.Title)
-                .ThenBy(course => course.Id),
-            CourseSortOrder.RecentlyUpdated => query
-                .OrderByDescending(course => course.UpdatedDate ?? course.CreatedDate)
-                .ThenBy(course => course.Id),
-            _ => query
-                .OrderByDescending(course => course.PublishedDate ?? course.CreatedDate)
-                .ThenByDescending(course => course.CreatedDate)
-                .ThenBy(course => course.Id)
-        };
+            case CourseSortOrder.MostPopular:
+                return query
+                    .OrderByDescending(course => course.EnrollmentCount)
+                    .ThenByDescending(course => course.PublishedDate)
+                    .ThenBy(course => course.Id);
+            case CourseSortOrder.TitleAscending:
+                return query
+                    .OrderBy(course => course.Title)
+                    .ThenBy(course => course.Id);
+            case CourseSortOrder.RecentlyUpdated:
+                return query
+                    .OrderByDescending(course => course.UpdatedDate ?? course.CreatedDate)
+                    .ThenBy(course => course.Id);
+            default:
+                return query
+                    .OrderByDescending(course => course.PublishedDate ?? course.CreatedDate)
+                    .ThenByDescending(course => course.CreatedDate)
+                    .ThenBy(course => course.Id);
+        }
+    }
 
-    private IQueryable<CourseItem> SelectItems(IQueryable<Course> courses) =>
-        from course in courses
-        join category in _dbContext.Categories on course.CategoryId equals category.Id
-        join instructor in _dbContext.Users on course.InstructorId equals instructor.Id
-        select new CourseItem
-        {
-            CourseId = course.Id,
-            Title = course.Title,
-            Slug = course.Slug,
-            ShortDescription = course.ShortDescription,
-            ThumbnailPath = course.ThumbnailPath,
-            CategoryId = category.Id,
-            CategoryName = category.Name,
-            InstructorId = instructor.Id,
-            InstructorName = instructor.FullName,
-            Level = course.Level,
-            Status = course.Status,
-            LessonCount = course.LessonCount,
-            TotalDurationSeconds = course.TotalDurationSeconds,
-            EnrollmentCount = course.EnrollmentCount,
-            PublishedDate = course.PublishedDate,
-            LastModifiedDate = course.UpdatedDate ?? course.CreatedDate
-        };
+    private IQueryable<CourseItem> SelectItems(IQueryable<Course> courses)
+    {
+        return from course in courses
+            join category in _dbContext.Categories on course.CategoryId equals category.Id
+            join instructor in _dbContext.Users on course.InstructorId equals instructor.Id
+            select new CourseItem
+            {
+                CourseId = course.Id,
+                Title = course.Title,
+                Slug = course.Slug,
+                ShortDescription = course.ShortDescription,
+                ThumbnailPath = course.ThumbnailPath,
+                CategoryId = category.Id,
+                CategoryName = category.Name,
+                InstructorId = instructor.Id,
+                InstructorName = instructor.FullName,
+                Level = course.Level,
+                Status = course.Status,
+                LessonCount = course.LessonCount,
+                TotalDurationSeconds = course.TotalDurationSeconds,
+                EnrollmentCount = course.EnrollmentCount,
+                PublishedDate = course.PublishedDate,
+                LastModifiedDate = course.UpdatedDate ?? course.CreatedDate
+            };
+    }
 }

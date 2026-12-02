@@ -34,14 +34,27 @@ public sealed class MediaController : BaseController
 
     [HttpGet("thumbnail/{courseId:guid}")]
     [ResponseCache(Duration = ImageCacheSeconds, Location = ResponseCacheLocation.Any)]
-    public async Task<IActionResult> Thumbnail(Guid courseId) =>
-        ImageOrNotFound(await _mediaService.GetThumbnailAsync(courseId));
+    public async Task<IActionResult> Thumbnail(Guid courseId)
+    {
+        var result = await _mediaService.GetThumbnailAsync(courseId);
+        return ImageOrNotFound(result);
+    }
 
     [HttpGet("avatar/{userId:guid}")]
     [ResponseCache(Duration = ImageCacheSeconds, Location = ResponseCacheLocation.Any)]
-    public async Task<IActionResult> Avatar(Guid userId) =>
-        ImageOrNotFound(await _mediaService.GetAvatarAsync(userId));
+    public async Task<IActionResult> Avatar(Guid userId)
+    {
+        var result = await _mediaService.GetAvatarAsync(userId);
+        return ImageOrNotFound(result);
+    }
 
-    private IActionResult ImageOrNotFound(IResultData<MediaFile> result) =>
-        result.IsSuccess ? PhysicalFile(result.Data!.PhysicalPath, result.Data.ContentType) : NotFound();
+    private IActionResult ImageOrNotFound(IResultData<MediaFile> result)
+    {
+        if (!result.IsSuccess)
+        {
+            return NotFound();
+        }
+
+        return PhysicalFile(result.Data!.PhysicalPath, result.Data.ContentType);
+    }
 }

@@ -14,7 +14,13 @@ public sealed class RecentlyViewedCourses
         _httpContextAccessor = httpContextAccessor;
     }
 
-    private ISession? CurrentSession => _httpContextAccessor.HttpContext?.Session;
+    private ISession? CurrentSession
+    {
+        get
+        {
+            return _httpContextAccessor.HttpContext?.Session;
+        }
+    }
 
     public IReadOnlyList<Guid> GetCourseIds()
     {

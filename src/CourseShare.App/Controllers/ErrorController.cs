@@ -25,12 +25,14 @@ public sealed class ErrorController : Controller
 
         if (Request.IsAjaxRequest())
         {
-            return Json(new ApiErrorResponse
+            var message = ErrorMessages.ForStatusCode(statusCode);
+            var errorResponse = new ApiErrorResponse
             {
                 IsSuccess = false,
-                Message = ErrorMessages.ForStatusCode(statusCode),
+                Message = message,
                 StatusCode = statusCode
-            });
+            };
+            return Json(errorResponse);
         }
 
         return View(statusCode);

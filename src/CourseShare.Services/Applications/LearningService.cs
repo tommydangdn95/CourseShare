@@ -1,10 +1,12 @@
 using CourseShare.Services.Caching;
 using CourseShare.Services.Dtos;
+using CourseShare.Services.Dtos.ApplicationDtos._Enrollment;
 using CourseShare.Services.Enums;
 using CourseShare.Services.Models;
 using CourseShare.Services.Models.Criterias;
 using CourseShare.Services.Repositories;
 using CourseShare.Services.Utils;
+using CourseShare.Services.ViewModels;
 using CourseShare.Services.ViewModels.Clients._LearningViewModels;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,8 +15,10 @@ namespace CourseShare.Services.Applications;
 public class LearningService : ILearningService
 {
     private const int FullProgressPercent = 100;
+    private const double PercentMultiplier = 100.0;
     private const string CourseNotFoundMessage = "Không tìm thấy khóa học.";
     private const string LessonNotFoundMessage = "Không tìm thấy bài giảng.";
+    private const string CourseListUrl = "/course";
 
     private readonly IEnrollmentRepository _enrollmentRepository;
     private readonly ILessonProgressRepository _lessonProgressRepository;
@@ -35,28 +39,23 @@ public class LearningService : ILearningService
     public async Task<IResultData<LearningCourseList>> GetListAsync(GetListLearning query, Guid userId)
     {
         var counts = await _enrollmentRepository.CountByStatusAsync(userId);
-        var enrollments = await _enrollmentRepository.GetListAsync(
-            new GetListEnrollmentCriteria { UserId = userId, Status = query.Status });
+        var criteria = new GetListEnrollmentCriteria
+        {
+            UserId = userId,
+            Status = query.Status
+        };
+        var enrollments = await _enrollmentRepository.GetListAsync(criteria);
+        var emptyState = CreateEmptyState(query.Status);
 
-        return ResultData<LearningCourseList>.SuccessData(new LearningCourseList
+        var learningCourseList = new LearningCourseList
         {
             Status = query.Status,
             LearningCount = counts.LearningCount,
             CompletedCount = counts.CompletedCount,
-            Items = enrollments.Select(enrollment => new LearningCourseViewItem
-            {
-                CourseId = enrollment.CourseId,
-                Title = enrollment.Title,
-                Slug = enrollment.Slug,
-                ThumbnailUrl = MediaUrls.ForThumbnail(enrollment.CourseId, enrollment.ThumbnailPath),
-                InstructorName = enrollment.InstructorName,
-                CompletedLessonCount = enrollment.CompletedLessonCount,
-                LessonCount = enrollment.LessonCount,
-                ProgressPercent = CalculatePercent(enrollment.CompletedLessonCount, enrollment.LessonCount),
-                EnrolledDate = enrollment.EnrolledDate,
-                CompletedDate = enrollment.CompletedDate
-            }).ToList()
-        });
+            Items = enrollments.Select(ToLearningCourseViewItem).ToList(),
+            EmptyState = emptyState
+        };
+        return ResultData<LearningCourseList>.SuccessData(learningCourseList);
     }
 
     public async Task<IResultData<LearningCourse>> GetCourseAsync(string courseSlug, Guid userId, bool isAdmin)
@@ -67,7 +66,8 @@ public class LearningService : ILearningService
             return ResultData<LearningCourse>.From(accessResult);
         }
 
-        return ResultData<LearningCourse>.SuccessData(ToLearningCourse(accessResult.Data.Course));
+        var learningCourse = ToLearningCourse(accessResult.Data.Course);
+        return ResultData<LearningCourse>.SuccessData(learningCourse);
     }
 
     public async Task<IResultData<LearningPage>> GetLessonAsync(GetLearningLesson query, Guid userId, bool isAdmin)
@@ -82,70 +82,67 @@ public class LearningService : ILearningService
         var lessons = await GetCachedLessonsAsync(course.Id);
         if (lessons.Count == 0)
         {
-            return ResultData<LearningPage>.From(Result.NotFound("Khóa học chưa có bài giảng."));
+            return ResultData<LearningPage>.NotFound("Khóa học chưa có bài giảng.");
         }
 
-        var lessonIndex = FindLessonIndex(lessons, query.LessonId ?? enrollment?.LastAccessedLessonId ?? lessons[0].LessonId);
+        var targetLessonId = ChooseTargetLessonId(query.LessonId, enrollment, lessons);
+        var lessonIndex = FindLessonIndex(lessons, targetLessonId);
         if (lessonIndex < 0 && query.LessonId.HasValue)
         {
-            return ResultData<LearningPage>.From(Result.NotFound(LessonNotFoundMessage));
+            return ResultData<LearningPage>.NotFound(LessonNotFoundMessage);
         }
 
         lessonIndex = Math.Max(0, lessonIndex);
-        var currentLesson = await _lessonRepository.GetByIdAsync(lessons[lessonIndex].LessonId);
+        var currentLessonId = lessons[lessonIndex].LessonId;
+        var currentLesson = await _lessonRepository.GetByIdAsync(currentLessonId);
         if (currentLesson is null)
         {
-            return ResultData<LearningPage>.From(Result.NotFound(LessonNotFoundMessage));
+            return ResultData<LearningPage>.NotFound(LessonNotFoundMessage);
         }
 
+        var progress = new ProgressSummary { LessonCount = lessons.Count };
         if (enrollment is not null)
         {
             await RecordAccessAsync(enrollment, currentLesson.Id, userId);
+            progress = await BuildProgressAsync(userId, course.Id, lessons);
         }
 
-        var progress = enrollment is null
-            ? new ProgressSummary { LessonCount = lessons.Count }
-            : await BuildProgressAsync(userId, course.Id, lessons);
-
-        return ResultData<LearningPage>.SuccessData(new LearningPage
+        var learningPage = new LearningPage
         {
             Course = ToLearningCourse(course),
             Lessons = lessons,
-            CurrentLesson = new CurrentLesson
-            {
-                LessonId = currentLesson.Id,
-                Title = currentLesson.Title,
-                Content = currentLesson.Content,
-                VideoUrl = MediaUrls.ForLessonVideo(currentLesson.Id),
-                VideoContentType = currentLesson.VideoContentType,
-                DurationSeconds = currentLesson.DurationSeconds
-            },
-            PreviousLessonId = lessonIndex > 0 ? lessons[lessonIndex - 1].LessonId : null,
-            NextLessonId = lessonIndex < lessons.Count - 1 ? lessons[lessonIndex + 1].LessonId : null,
+            CurrentLesson = ToCurrentLesson(currentLesson),
+            PreviousLessonId = FindPreviousLessonId(lessons, lessonIndex),
+            NextLessonId = FindNextLessonId(lessons, lessonIndex),
             CanTrackProgress = enrollment is not null,
             Progress = progress
-        });
+        };
+        return ResultData<LearningPage>.SuccessData(learningPage);
     }
 
-    public Task<IResultData<ProgressSummary>> CompleteAsync(UpdateLessonProgress model, Guid userId) =>
-        SetCompletionAsync(model.LessonId, userId, isCompleted: true);
+    public async Task<IResultData<ProgressSummary>> CompleteAsync(UpdateLessonProgress model, Guid userId)
+    {
+        return await SetCompletionAsync(model.LessonId, userId, true);
+    }
 
-    public Task<IResultData<ProgressSummary>> UncompleteAsync(UpdateLessonProgress model, Guid userId) =>
-        SetCompletionAsync(model.LessonId, userId, isCompleted: false);
+    public async Task<IResultData<ProgressSummary>> UncompleteAsync(UpdateLessonProgress model, Guid userId)
+    {
+        return await SetCompletionAsync(model.LessonId, userId, false);
+    }
 
     private async Task<IResultData<ProgressSummary>> SetCompletionAsync(Guid lessonId, Guid userId, bool isCompleted)
     {
         var lesson = await _lessonRepository.GetByIdAsync(lessonId);
         if (lesson is null)
         {
-            return ResultData<ProgressSummary>.From(Result.NotFound(LessonNotFoundMessage));
+            return ResultData<ProgressSummary>.NotFound(LessonNotFoundMessage);
         }
 
         var course = await _courseRepository.GetByIdAsync(lesson.CourseId);
         var enrollment = await _enrollmentRepository.GetAsync(userId, lesson.CourseId);
         if (course is null || course.Status != CourseStatus.Published || enrollment is null)
         {
-            return ResultData<ProgressSummary>.From(Result.Forbidden("Bạn cần đăng ký khóa học để lưu tiến độ."));
+            return ResultData<ProgressSummary>.Forbidden("Bạn cần đăng ký khóa học để lưu tiến độ.");
         }
 
         try
@@ -154,15 +151,19 @@ public class LearningService : ILearningService
         }
         catch (DbUpdateException)
         {
-            return ResultData<ProgressSummary>.From(Result.Failed("Không lưu được tiến độ. Vui lòng thử lại."));
+            return ResultData<ProgressSummary>.Failed("Không lưu được tiến độ. Vui lòng thử lại.");
         }
 
         var lessons = await GetCachedLessonsAsync(lesson.CourseId);
         var progress = await BuildProgressAsync(userId, lesson.CourseId, lessons);
         await UpdateCourseCompletionAsync(enrollment, progress, userId);
 
-        return ResultData<ProgressSummary>.SuccessData(
-            isCompleted ? "Đã đánh dấu hoàn thành bài học." : "Đã bỏ đánh dấu hoàn thành.", progress);
+        if (isCompleted)
+        {
+            return ResultData<ProgressSummary>.SuccessData("Đã đánh dấu hoàn thành bài học.", progress);
+        }
+
+        return ResultData<ProgressSummary>.SuccessData("Đã bỏ đánh dấu hoàn thành.", progress);
     }
 
     private async Task<IResultData<(Course Course, Enrollment? Enrollment)>> FindAccessibleCourseAsync(string courseSlug,
@@ -171,7 +172,7 @@ public class LearningService : ILearningService
         var course = await _courseRepository.GetBySlugAsync(courseSlug);
         if (course is null)
         {
-            return ResultData<(Course, Enrollment?)>.From(Result.NotFound(CourseNotFoundMessage));
+            return ResultData<(Course, Enrollment?)>.NotFound(CourseNotFoundMessage);
         }
 
         var enrollment = await _enrollmentRepository.GetAsync(userId, course.Id);
@@ -182,26 +183,40 @@ public class LearningService : ILearningService
 
         if (course.Status != CourseStatus.Published)
         {
-            return ResultData<(Course, Enrollment?)>.From(Result.NotFound(CourseNotFoundMessage));
+            return ResultData<(Course, Enrollment?)>.NotFound(CourseNotFoundMessage);
         }
 
-        return enrollment is null
-            ? ResultData<(Course, Enrollment?)>.From(Result.Forbidden("Bạn cần đăng ký khóa học để vào học."))
-            : ResultData<(Course, Enrollment?)>.SuccessData((course, enrollment));
+        if (enrollment is null)
+        {
+            return ResultData<(Course, Enrollment?)>.Forbidden("Bạn cần đăng ký khóa học để vào học.");
+        }
+
+        return ResultData<(Course, Enrollment?)>.SuccessData((course, enrollment));
     }
 
-    private async Task<List<LearningLessonItem>> GetCachedLessonsAsync(Guid courseId) =>
-        await _catalogCache.GetOrCreateAsync(CacheEntry.CourseLessons(courseId), async () =>
-            (await _lessonRepository.GetListByCourseAsync(courseId))
-                .Select(lesson => new LearningLessonItem
-                {
-                    LessonId = lesson.LessonId,
-                    Title = lesson.Title,
-                    DurationSeconds = lesson.DurationSeconds,
-                    IsPreview = lesson.IsPreview,
-                    OrderIndex = lesson.OrderIndex
-                })
-                .ToList());
+    private async Task<List<LearningLessonItem>> GetCachedLessonsAsync(Guid courseId)
+    {
+        var cacheEntry = CacheEntry.CourseLessons(courseId);
+        if (_catalogCache.TryGetValue(cacheEntry, out List<LearningLessonItem>? cachedLessons))
+        {
+            return cachedLessons;
+        }
+
+        var lessonItems = await _lessonRepository.GetListByCourseAsync(courseId);
+        var lessons = lessonItems
+            .Select(lesson => new LearningLessonItem
+            {
+                LessonId = lesson.LessonId,
+                Title = lesson.Title,
+                DurationSeconds = lesson.DurationSeconds,
+                IsPreview = lesson.IsPreview,
+                OrderIndex = lesson.OrderIndex
+            })
+            .ToList();
+
+        _catalogCache.Set(cacheEntry, lessons);
+        return lessons;
+    }
 
     private async Task RecordAccessAsync(Enrollment enrollment, Guid lessonId, Guid userId)
     {
@@ -247,7 +262,12 @@ public class LearningService : ILearningService
     private async Task UpdateCourseCompletionAsync(Enrollment enrollment, ProgressSummary progress, Guid userId)
     {
         var isCourseCompleted = progress.LessonCount > 0 && progress.ProgressPercent == FullProgressPercent;
-        var completedDate = isCourseCompleted ? enrollment.CompletedDate ?? DateTime.UtcNow : (DateTime?)null;
+        DateTime? completedDate = null;
+        if (isCourseCompleted)
+        {
+            completedDate = enrollment.CompletedDate ?? DateTime.UtcNow;
+        }
+
         if (completedDate == enrollment.CompletedDate)
         {
             return;
@@ -264,13 +284,50 @@ public class LearningService : ILearningService
         var currentLessonIds = lessons.Select(lesson => lesson.LessonId).ToHashSet();
         var completedCurrentLessonIds = completedLessonIds.Where(currentLessonIds.Contains).ToList();
 
-        return new ProgressSummary
+        var progress = new ProgressSummary
         {
             CompletedLessonCount = completedCurrentLessonIds.Count,
             LessonCount = lessons.Count,
             ProgressPercent = CalculatePercent(completedCurrentLessonIds.Count, lessons.Count),
             CompletedLessonIds = completedCurrentLessonIds
         };
+        return progress;
+    }
+
+    private static Guid ChooseTargetLessonId(Guid? requestedLessonId, Enrollment? enrollment,
+        IReadOnlyList<LearningLessonItem> lessons)
+    {
+        if (requestedLessonId.HasValue)
+        {
+            return requestedLessonId.Value;
+        }
+
+        if (enrollment?.LastAccessedLessonId is not null)
+        {
+            return enrollment.LastAccessedLessonId.Value;
+        }
+
+        return lessons[0].LessonId;
+    }
+
+    private static Guid? FindPreviousLessonId(IReadOnlyList<LearningLessonItem> lessons, int lessonIndex)
+    {
+        if (lessonIndex <= 0)
+        {
+            return null;
+        }
+
+        return lessons[lessonIndex - 1].LessonId;
+    }
+
+    private static Guid? FindNextLessonId(IReadOnlyList<LearningLessonItem> lessons, int lessonIndex)
+    {
+        if (lessonIndex >= lessons.Count - 1)
+        {
+            return null;
+        }
+
+        return lessons[lessonIndex + 1].LessonId;
     }
 
     private static int FindLessonIndex(IReadOnlyList<LearningLessonItem> lessons, Guid lessonId)
@@ -286,9 +343,74 @@ public class LearningService : ILearningService
         return -1;
     }
 
-    private static int CalculatePercent(int completedLessonCount, int lessonCount) =>
-        lessonCount == 0 ? 0 : Math.Min(FullProgressPercent, (int)Math.Round(completedLessonCount * 100.0 / lessonCount));
+    private static int CalculatePercent(int completedLessonCount, int lessonCount)
+    {
+        if (lessonCount == 0)
+        {
+            return 0;
+        }
 
-    private static LearningCourse ToLearningCourse(Course course) =>
-        new() { CourseId = course.Id, Title = course.Title, Slug = course.Slug };
+        var percent = (int)Math.Round(completedLessonCount * PercentMultiplier / lessonCount);
+        return Math.Min(FullProgressPercent, percent);
+    }
+
+    private static EmptyStateViewItem CreateEmptyState(LearningStatus status)
+    {
+        var message = "Bạn chưa hoàn thành khóa học nào.";
+        if (status == LearningStatus.Learning)
+        {
+            message = "Bạn chưa đăng ký khóa học nào.";
+        }
+
+        var emptyState = new EmptyStateViewItem
+        {
+            Message = message,
+            ActionText = "Xem danh sách khóa học",
+            ActionUrl = CourseListUrl
+        };
+        return emptyState;
+    }
+
+    private static LearningCourseViewItem ToLearningCourseViewItem(EnrollmentItem enrollment)
+    {
+        var viewItem = new LearningCourseViewItem
+        {
+            CourseId = enrollment.CourseId,
+            Title = enrollment.Title,
+            Slug = enrollment.Slug,
+            ThumbnailUrl = MediaUrls.ForThumbnail(enrollment.CourseId, enrollment.ThumbnailPath),
+            InstructorName = enrollment.InstructorName,
+            CompletedLessonCount = enrollment.CompletedLessonCount,
+            LessonCount = enrollment.LessonCount,
+            ProgressPercent = CalculatePercent(enrollment.CompletedLessonCount, enrollment.LessonCount),
+            EnrolledDate = enrollment.EnrolledDate,
+            CompletedDate = enrollment.CompletedDate
+        };
+        return viewItem;
+    }
+
+    private static CurrentLesson ToCurrentLesson(Lesson lesson)
+    {
+        var currentLesson = new CurrentLesson
+        {
+            LessonId = lesson.Id,
+            Title = lesson.Title,
+            Content = lesson.Content,
+            VideoUrl = MediaUrls.ForLessonVideo(lesson.Id),
+            VideoContentType = lesson.VideoContentType,
+            DurationSeconds = lesson.DurationSeconds
+        };
+        return currentLesson;
+    }
+
+    private static LearningCourse ToLearningCourse(Course course)
+    {
+        var learningCourse = new LearningCourse
+        {
+            CourseId = course.Id,
+            Title = course.Title,
+            Slug = course.Slug
+        };
+        return learningCourse;
+    }
 }
