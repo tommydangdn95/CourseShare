@@ -57,16 +57,16 @@
                     <td class="text-end cs-num">@DisplayFormat.Number(course.EnrollmentCount)</td>
                     <td class="cs-num cs-small">@DisplayFormat.Date(course.LastModifiedDate)</td>
                     <td class="cs-actions">
-                        <a class="btn btn-outline-secondary btn-sm btn-icon" href="@Model.ManagementBasePath/lesson?courseId=@course.CourseId"
+                        <a class="btn cs-action cs-action-primary btn-sm btn-icon" href="@Model.ManagementBasePath/lesson?courseId=@course.CourseId"
                            title="Bài giảng" aria-label="Bài giảng của @course.Title"><i class="bi bi-list-ol" aria-hidden="true"></i></a>
-                        <a class="btn btn-outline-secondary btn-sm btn-icon" href="/course/detail/@course.Slug"
+                        <a class="btn cs-action cs-action-muted btn-sm btn-icon" href="/course/detail/@course.Slug"
                            title="Xem trang khóa học" aria-label="Xem trang khóa học @course.Title"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
-                        <button type="button" class="btn btn-outline-secondary btn-sm btn-icon js-update-course-status"
+                        <button type="button" class="btn cs-action @(course.CanHide ? "cs-action-warning" : "cs-action-success") btn-sm btn-icon js-update-course-status"
                                 title="@statusActionLabel" aria-label="@statusActionLabel @course.Title"
                                 data-course-id="@course.CourseId" data-course-title="@course.Title" data-status="@((int)nextStatus)">
                             <i class="bi @(course.CanHide ? "bi-eye-slash" : "bi-send")" aria-hidden="true"></i>
                         </button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm btn-icon js-delete-course"
+                        <button type="button" class="btn cs-action cs-action-danger btn-sm btn-icon js-delete-course"
                                 title="Xóa khóa học" aria-label="Xóa khóa học @course.Title"
                                 data-course-id="@course.CourseId" data-course-title="@course.Title">
                             <i class="bi bi-trash" aria-hidden="true"></i>

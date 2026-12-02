@@ -3,7 +3,33 @@ var COURSE_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
 $(function () {
     $('#courseForm').on('submit', onSubmitCourseForm);
     $('#Thumbnail').on('change', onChangeCourseThumbnail);
+    $('#courseActions').on('click', '.js-update-course-status', function () {
+        onUpdateCourseStatusFromForm($(this).data('courseId'), $(this).data('courseTitle'), Number($(this).data('status')));
+    });
+    $('#courseActions').on('click', '.js-delete-course', function () {
+        onDeleteCourseFromForm($(this).data('courseId'), $(this).data('courseTitle'));
+    });
 });
+
+function getCourseFormBaseUrl() {
+    return $('#courseActions').data('baseUrl');
+}
+
+async function onUpdateCourseStatusFromForm(courseId, courseTitle, status) {
+    const response = await updateCourseStatus(getCourseFormBaseUrl(), courseId, courseTitle, status);
+    if (response) {
+        await notifySuccess(response.message);
+        window.location.reload();
+    }
+}
+
+async function onDeleteCourseFromForm(courseId, courseTitle) {
+    const response = await deleteCourse(getCourseFormBaseUrl(), courseId, courseTitle);
+    if (response) {
+        await notifySuccess(response.message);
+        window.location.assign(getCourseFormBaseUrl());
+    }
+}
 
 async function onSubmitCourseForm(submitEvent) {
     submitEvent.preventDefault();

@@ -13,4 +13,5 @@ public class UpdateCourse : CreateCourse
     public int EnrollmentCount { get; set; }
 
     public string StatusLabel => EnumHelper.GetDisplayName(Status);
+    public bool CanHide => Status == CourseStatus.Published;
 }

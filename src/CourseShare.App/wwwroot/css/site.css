@@ -15,6 +15,8 @@
   --cs-warning-soft: #FDF3E1;
   --cs-warning-ink:  #7A4E12;
   --cs-success:      #2E7D4F;
+  --cs-success-soft: #E7F3EC;
+  --cs-danger-soft:  #FDECEA;
   --cs-neutral-soft: #EEEBE5;
 
   --cs-font: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -118,6 +120,17 @@ h3, .h3 { font-size: 18px; font-weight: 600; line-height: 1.35; }
   --bs-btn-bg: var(--cs-danger); --bs-btn-border-color: var(--cs-danger);
   --bs-btn-hover-bg: #93190F; --bs-btn-hover-border-color: #93190F;
 }
+.cs-action {
+  --bs-btn-color: var(--cs-action-color); --bs-btn-bg: var(--cs-surface); --bs-btn-border-color: var(--cs-action-color);
+  --bs-btn-hover-color: var(--cs-action-color); --bs-btn-hover-bg: var(--cs-action-soft); --bs-btn-hover-border-color: var(--cs-action-color);
+  --bs-btn-active-color: var(--cs-action-color); --bs-btn-active-bg: var(--cs-action-soft); --bs-btn-active-border-color: var(--cs-action-color);
+  --bs-btn-disabled-color: var(--cs-action-color); --bs-btn-disabled-bg: var(--cs-surface); --bs-btn-disabled-border-color: var(--cs-action-color);
+}
+.cs-action-primary { --cs-action-color: var(--cs-primary); --cs-action-soft: var(--cs-primary-soft); }
+.cs-action-muted { --cs-action-color: var(--cs-ink-muted); --cs-action-soft: var(--cs-neutral-soft); }
+.cs-action-success { --cs-action-color: var(--cs-success); --cs-action-soft: var(--cs-success-soft); }
+.cs-action-warning { --cs-action-color: var(--cs-warning-ink); --cs-action-soft: var(--cs-warning-soft); }
+.cs-action-danger { --cs-action-color: var(--cs-danger); --cs-action-soft: var(--cs-danger-soft); }
 .btn-icon { width: 40px; padding: 0; }
 .btn-icon.btn-sm { width: 32px; }
 
