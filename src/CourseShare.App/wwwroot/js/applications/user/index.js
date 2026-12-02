@@ -5,9 +5,7 @@ let currentUserPage = 1;
 $(function () {
     getListUser();
 
-    $('#userFilter').on('submit', (submitEvent) => submitEvent.preventDefault());
-    $('#userKeyword').on('input', debounce(() => getListUser(1), SEARCH_DEBOUNCE_MILLISECONDS));
-    $('#userRole, #userStatus').on('change', () => getListUser(1));
+    $('#userFilter').on('submit', onSearchUser);
 
     $('#listUser').on('click', '[data-page]', function () {
         getListUser(Number($(this).data('page')));
@@ -25,6 +23,11 @@ $(function () {
     $('.js-create-user').on('click', onShowUserForm);
     $('#userForm').on('submit', onSubmitUserForm);
 });
+
+function onSearchUser(submitEvent) {
+    submitEvent.preventDefault();
+    getListUser(1);
+}
 
 async function getListUser(page = 1) {
     currentUserPage = page;

@@ -5,10 +5,9 @@ namespace CourseShare.Services.Applications;
 
 public interface ICatalogService
 {
-    Task<HomePage> GetHomeAsync(IReadOnlyList<Guid> recentlyViewedCourseIds, CancellationToken cancellationToken);
-    Task<CatalogFilter> GetFilterAsync(CancellationToken cancellationToken);
-    Task<IResultData<CourseCardList>> GetListAsync(GetListCatalogCourse query, CancellationToken cancellationToken);
-    Task<IResultData<CourseDetailPage>> GetDetailAsync(string slug, Guid? userId, bool isAdmin, bool isStudent,
-        CancellationToken cancellationToken);
-    Task<IResultData<InstructorDetail>> GetInstructorAsync(Guid instructorId, CancellationToken cancellationToken);
+    Task<HomePage> GetHomeAsync(IReadOnlyList<Guid> recentlyViewedCourseIds);
+    Task<CatalogFilter> GetFilterAsync();
+    Task<IResultData<CourseCardList>> GetListAsync(GetListCatalogCourse query);
+    Task<IResultData<CourseDetailPage>> GetDetailAsync(string slug, Guid? userId, bool isAdmin, bool isStudent);
+    Task<IResultData<InstructorDetail>> GetInstructorAsync(Guid instructorId);
 }

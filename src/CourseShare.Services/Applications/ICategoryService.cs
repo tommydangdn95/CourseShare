@@ -6,11 +6,11 @@ namespace CourseShare.Services.Applications;
 
 public interface ICategoryService
 {
-    Task<IResultData<CategoryList>> GetListAsync(GetListCategory query, CancellationToken cancellationToken);
-    Task<IReadOnlyList<CategoryViewItem>> GetAllAsync(CancellationToken cancellationToken);
-    Task<List<SelectListItem>> GetSelectListAsync(Guid? selectedCategoryId, CancellationToken cancellationToken);
-    Task<IResultData<UpdateCategory>> GetForEditAsync(Guid categoryId, CancellationToken cancellationToken);
-    Task<IResultData<Guid>> CreateAsync(CreateCategory model, Guid userId, CancellationToken cancellationToken);
-    Task<IResult> UpdateAsync(UpdateCategory model, Guid userId, CancellationToken cancellationToken);
-    Task<IResult> DeleteAsync(DeleteCategory model, Guid userId, CancellationToken cancellationToken);
+    Task<IResultData<CategoryList>> GetListAsync(GetListCategory query);
+    Task<IReadOnlyList<CategoryViewItem>> GetAllAsync();
+    Task<List<SelectListItem>> GetSelectListAsync(Guid? selectedCategoryId);
+    Task<IResultData<UpdateCategory>> GetForEditAsync(Guid categoryId);
+    Task<IResultData<Guid>> CreateAsync(CreateCategory model, Guid userId);
+    Task<IResult> UpdateAsync(UpdateCategory model, Guid userId);
+    Task<IResult> DeleteAsync(DeleteCategory model, Guid userId);
 }

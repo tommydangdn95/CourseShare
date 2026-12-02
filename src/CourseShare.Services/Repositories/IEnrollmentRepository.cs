@@ -6,13 +6,13 @@ namespace CourseShare.Services.Repositories;
 
 public interface IEnrollmentRepository
 {
-    Task<bool> EnrollAsync(Enrollment enrollment, bool isNewEnrollment, Course course, CancellationToken cancellationToken);
-    Task<bool> CancelAsync(Enrollment enrollment, Course course, Guid userId, CancellationToken cancellationToken);
-    Task<bool> UpdateAsync(Enrollment enrollment, CancellationToken cancellationToken);
-    Task<Enrollment?> GetAsync(Guid userId, Guid courseId, CancellationToken cancellationToken);
-    Task<Enrollment?> GetIncludingDeletedAsync(Guid userId, Guid courseId, CancellationToken cancellationToken);
-    Task<bool> ExistsAsync(Guid userId, Guid courseId, CancellationToken cancellationToken);
-    Task<int> CountAsync(CancellationToken cancellationToken);
-    Task<EnrollmentCountItem> CountByStatusAsync(Guid userId, CancellationToken cancellationToken);
-    Task<List<EnrollmentItem>> GetListAsync(GetListEnrollmentCriteria criteria, CancellationToken cancellationToken);
+    Task<bool> EnrollAsync(Enrollment enrollment, bool isNewEnrollment, Course course);
+    Task<bool> CancelAsync(Enrollment enrollment, Course course, Guid userId);
+    Task<bool> UpdateAsync(Enrollment enrollment);
+    Task<Enrollment?> GetAsync(Guid userId, Guid courseId);
+    Task<Enrollment?> GetIncludingDeletedAsync(Guid userId, Guid courseId);
+    Task<bool> ExistsAsync(Guid userId, Guid courseId);
+    Task<int> CountAsync();
+    Task<EnrollmentCountItem> CountByStatusAsync(Guid userId);
+    Task<List<EnrollmentItem>> GetListAsync(GetListEnrollmentCriteria criteria);
 }

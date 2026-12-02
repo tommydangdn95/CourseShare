@@ -21,6 +21,6 @@ public sealed class HomeController : BaseController
     public IActionResult Index() => View();
 
     [HttpGet("getlist")]
-    public async Task<IActionResult> GetList(CancellationToken cancellationToken) =>
-        PartialView("_HomeSections", await _catalogService.GetHomeAsync(_recentlyViewedCourses.GetCourseIds(), cancellationToken));
+    public async Task<IActionResult> GetList() =>
+        PartialView("_HomeSections", await _catalogService.GetHomeAsync(_recentlyViewedCourses.GetCourseIds()));
 }

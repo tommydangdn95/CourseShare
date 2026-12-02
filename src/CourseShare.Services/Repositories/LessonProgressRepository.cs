@@ -12,25 +12,25 @@ public class LessonProgressRepository : ILessonProgressRepository
         _dbContext = dbContext;
     }
 
-    public async Task<bool> CreateAsync(LessonProgress progress, CancellationToken cancellationToken)
+    public async Task<bool> CreateAsync(LessonProgress progress)
     {
         _dbContext.LessonProgresses.Add(progress);
-        return await _dbContext.SaveChangesAsync(cancellationToken) > 0;
+        return await _dbContext.SaveChangesAsync() > 0;
     }
 
-    public async Task<bool> UpdateAsync(LessonProgress progress, CancellationToken cancellationToken)
+    public async Task<bool> UpdateAsync(LessonProgress progress)
     {
         _dbContext.LessonProgresses.Update(progress);
-        return await _dbContext.SaveChangesAsync(cancellationToken) > 0;
+        return await _dbContext.SaveChangesAsync() > 0;
     }
 
-    public Task<LessonProgress?> GetIncludingDeletedAsync(Guid userId, Guid lessonId, CancellationToken cancellationToken) =>
+    public Task<LessonProgress?> GetIncludingDeletedAsync(Guid userId, Guid lessonId) =>
         _dbContext.LessonProgresses.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(progress => progress.UserId == userId && progress.LessonId == lessonId, cancellationToken);
+            .FirstOrDefaultAsync(progress => progress.UserId == userId && progress.LessonId == lessonId);
 
-    public Task<List<Guid>> GetCompletedLessonIdsAsync(Guid userId, Guid courseId, CancellationToken cancellationToken) =>
+    public Task<List<Guid>> GetCompletedLessonIdsAsync(Guid userId, Guid courseId) =>
         _dbContext.LessonProgresses.AsNoTracking()
             .Where(progress => progress.UserId == userId && progress.CourseId == courseId)
             .Select(progress => progress.LessonId)
-            .ToListAsync(cancellationToken);
+            .ToListAsync();
 }

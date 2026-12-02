@@ -8,16 +8,16 @@ namespace CourseShare.Services.Repositories;
 
 public interface ICourseRepository
 {
-    Task<bool> CreateAsync(Course course, CancellationToken cancellationToken);
-    Task<bool> UpdateAsync(Course course, CancellationToken cancellationToken);
-    Task<bool> DeleteAsync(Guid courseId, Guid deletedBy, CancellationToken cancellationToken);
-    Task<Course?> GetByIdAsync(Guid courseId, CancellationToken cancellationToken);
-    Task<Course?> GetBySlugAsync(string slug, CancellationToken cancellationToken);
-    Task<bool> SlugExistsAsync(string slug, CancellationToken cancellationToken);
-    Task<int> CountByCategoryAsync(Guid categoryId, CancellationToken cancellationToken);
-    Task<int> CountAsync(Guid? instructorId, CourseStatus? status, CancellationToken cancellationToken);
-    Task<int> SumEnrollmentsAsync(Guid instructorId, CancellationToken cancellationToken);
-    Task<PagedResult<CourseItem>> GetListAsync(GetListCourseCriteria criteria, CancellationToken cancellationToken);
-    Task<List<CourseItem>> GetPublishedByIdsAsync(IReadOnlyCollection<Guid> courseIds, CancellationToken cancellationToken);
-    Task<CourseDetailItem?> GetDetailBySlugAsync(string slug, CancellationToken cancellationToken);
+    Task<bool> CreateAsync(Course course);
+    Task<bool> UpdateAsync(Course course);
+    Task<bool> DeleteAsync(Guid courseId, Guid deletedBy);
+    Task<Course?> GetByIdAsync(Guid courseId);
+    Task<Course?> GetBySlugAsync(string slug);
+    Task<bool> SlugExistsAsync(string slug);
+    Task<int> CountByCategoryAsync(Guid categoryId);
+    Task<int> CountAsync(Guid? instructorId, CourseStatus? status);
+    Task<int> SumEnrollmentsAsync(Guid instructorId);
+    Task<PagedResult<CourseItem>> GetListAsync(GetListCourseCriteria criteria);
+    Task<List<CourseItem>> GetPublishedByIdsAsync(IReadOnlyCollection<Guid> courseIds);
+    Task<CourseDetailItem?> GetDetailBySlugAsync(string slug);
 }

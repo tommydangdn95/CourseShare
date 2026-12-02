@@ -27,11 +27,10 @@ public class MediaService : IMediaService
         _fileStorageRepository = fileStorageRepository;
     }
 
-    public async Task<IResultData<MediaFile>> GetLessonVideoAsync(Guid lessonId, Guid? userId, bool isAdmin,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<MediaFile>> GetLessonVideoAsync(Guid lessonId, Guid? userId, bool isAdmin)
     {
-        var lesson = await _lessonRepository.GetByIdAsync(lessonId, cancellationToken);
-        var course = lesson is null ? null : await _courseRepository.GetByIdAsync(lesson.CourseId, cancellationToken);
+        var lesson = await _lessonRepository.GetByIdAsync(lessonId);
+        var course = lesson is null ? null : await _courseRepository.GetByIdAsync(lesson.CourseId);
         if (lesson is null || course is null)
         {
             return ResultData<MediaFile>.From(Result.NotFound(VideoNotFoundMessage));
@@ -44,7 +43,7 @@ public class MediaService : IMediaService
         }
 
         var canWatch = canManage || lesson.IsPreview ||
-            (userId.HasValue && await _enrollmentRepository.ExistsAsync(userId.Value, course.Id, cancellationToken));
+            (userId.HasValue && await _enrollmentRepository.ExistsAsync(userId.Value, course.Id));
         if (!canWatch)
         {
             return ResultData<MediaFile>.From(Result.Forbidden("Bạn cần đăng ký khóa học để xem video này."));
@@ -56,15 +55,14 @@ public class MediaService : IMediaService
             : ResultData<MediaFile>.SuccessData(new MediaFile(physicalPath, lesson.VideoContentType));
     }
 
-    public async Task<IResultData<MediaFile>> GetThumbnailAsync(Guid courseId, CancellationToken cancellationToken)
+    public async Task<IResultData<MediaFile>> GetThumbnailAsync(Guid courseId)
     {
-        var course = await _courseRepository.GetByIdAsync(courseId, cancellationToken);
+        var course = await _courseRepository.GetByIdAsync(courseId);
         return FindImage(course?.ThumbnailPath);
     }
 
-    public async Task<IResultData<MediaFile>> GetAvatarAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<IResultData<MediaFile>> GetAvatarAsync(Guid userId)
     {
-        cancellationToken.ThrowIfCancellationRequested();
         var user = await _userRepository.FindByIdAsync(userId);
         return FindImage(user?.AvatarPath);
     }

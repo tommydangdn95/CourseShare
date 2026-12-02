@@ -13,24 +13,24 @@ public class LessonRepository : ILessonRepository
         _dbContext = dbContext;
     }
 
-    public async Task<bool> CreateAsync(Lesson lesson, Course course, CancellationToken cancellationToken)
+    public async Task<bool> CreateAsync(Lesson lesson, Course course)
     {
         _dbContext.Lessons.Add(lesson);
         _dbContext.Courses.Update(course);
-        return await _dbContext.SaveChangesAsync(cancellationToken) > 0;
+        return await _dbContext.SaveChangesAsync() > 0;
     }
 
-    public async Task<bool> UpdateAsync(Lesson lesson, Course course, CancellationToken cancellationToken)
+    public async Task<bool> UpdateAsync(Lesson lesson, Course course)
     {
         _dbContext.Lessons.Update(lesson);
         _dbContext.Courses.Update(course);
-        return await _dbContext.SaveChangesAsync(cancellationToken) > 0;
+        return await _dbContext.SaveChangesAsync() > 0;
     }
 
-    public async Task<bool> DeleteAsync(Lesson lesson, Course course, Guid deletedBy, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(Lesson lesson, Course course, Guid deletedBy)
     {
         var now = DateTime.UtcNow;
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
 
         await _dbContext.LessonProgresses
             .Where(progress => progress.LessonId == lesson.Id)
@@ -39,39 +39,39 @@ public class LessonRepository : ILessonRepository
                 .SetProperty(progress => progress.DeletedDate, now)
                 .SetProperty(progress => progress.DeletedBy, deletedBy)
                 .SetProperty(progress => progress.UpdatedDate, now)
-                .SetProperty(progress => progress.UpdatedBy, deletedBy), cancellationToken);
+                .SetProperty(progress => progress.UpdatedBy, deletedBy));
 
         await _dbContext.Enrollments
             .Where(enrollment => enrollment.LastAccessedLessonId == lesson.Id)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(enrollment => enrollment.LastAccessedLessonId, (Guid?)null)
                 .SetProperty(enrollment => enrollment.UpdatedDate, now)
-                .SetProperty(enrollment => enrollment.UpdatedBy, deletedBy), cancellationToken);
+                .SetProperty(enrollment => enrollment.UpdatedBy, deletedBy));
 
         _dbContext.Lessons.Update(lesson);
         _dbContext.Courses.Update(course);
-        var affectedRows = await _dbContext.SaveChangesAsync(cancellationToken);
+        var affectedRows = await _dbContext.SaveChangesAsync();
 
-        await transaction.CommitAsync(cancellationToken);
+        await transaction.CommitAsync();
         return affectedRows > 0;
     }
 
-    public async Task<bool> ReorderAsync(IReadOnlyList<Lesson> lessons, CancellationToken cancellationToken)
+    public async Task<bool> ReorderAsync(IReadOnlyList<Lesson> lessons)
     {
         _dbContext.Lessons.UpdateRange(lessons);
-        return await _dbContext.SaveChangesAsync(cancellationToken) >= 0;
+        return await _dbContext.SaveChangesAsync() >= 0;
     }
 
-    public Task<Lesson?> GetByIdAsync(Guid lessonId, CancellationToken cancellationToken) =>
-        _dbContext.Lessons.FirstOrDefaultAsync(lesson => lesson.Id == lessonId, cancellationToken);
+    public Task<Lesson?> GetByIdAsync(Guid lessonId) =>
+        _dbContext.Lessons.FirstOrDefaultAsync(lesson => lesson.Id == lessonId);
 
-    public Task<List<Lesson>> GetTrackedByCourseAsync(Guid courseId, CancellationToken cancellationToken) =>
+    public Task<List<Lesson>> GetTrackedByCourseAsync(Guid courseId) =>
         _dbContext.Lessons
             .Where(lesson => lesson.CourseId == courseId)
             .OrderBy(lesson => lesson.OrderIndex)
-            .ToListAsync(cancellationToken);
+            .ToListAsync();
 
-    public Task<List<LessonItem>> GetListByCourseAsync(Guid courseId, CancellationToken cancellationToken) =>
+    public Task<List<LessonItem>> GetListByCourseAsync(Guid courseId) =>
         _dbContext.Lessons.AsNoTracking()
             .Where(lesson => lesson.CourseId == courseId)
             .OrderBy(lesson => lesson.OrderIndex)
@@ -85,14 +85,14 @@ public class LessonRepository : ILessonRepository
                 IsPreview = lesson.IsPreview,
                 OrderIndex = lesson.OrderIndex
             })
-            .ToListAsync(cancellationToken);
+            .ToListAsync();
 
-    public async Task<int> GetMaxOrderIndexAsync(Guid courseId, CancellationToken cancellationToken) =>
+    public async Task<int> GetMaxOrderIndexAsync(Guid courseId) =>
         await _dbContext.Lessons
             .Where(lesson => lesson.CourseId == courseId)
-            .MaxAsync(lesson => (int?)lesson.OrderIndex, cancellationToken) ?? 0;
+            .MaxAsync(lesson => (int?)lesson.OrderIndex) ?? 0;
 
-    public Task<int> CountAsync(Guid? instructorId, CancellationToken cancellationToken)
+    public Task<int> CountAsync(Guid? instructorId)
     {
         var query =
             from lesson in _dbContext.Lessons.AsNoTracking()
@@ -104,6 +104,6 @@ public class LessonRepository : ILessonRepository
             query = query.Where(row => row.course.InstructorId == instructorId.Value);
         }
 
-        return query.CountAsync(cancellationToken);
+        return query.CountAsync();
     }
 }

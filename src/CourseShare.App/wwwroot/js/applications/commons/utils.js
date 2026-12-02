@@ -2,7 +2,6 @@ var COURSE_STATUS = { DRAFT: 0, PUBLISHED: 1, HIDDEN: 2 };
 var COURSE_LEVEL = { BEGINNER: 0, INTERMEDIATE: 1, ADVANCED: 2 };
 var LEARNING_STATUS = { LEARNING: 0, COMPLETED: 1 };
 
-var SEARCH_DEBOUNCE_MILLISECONDS = 300;
 var NOTIFY_SUCCESS_MILLISECONDS = 1600;
 var LOGIN_URL = '/account/login';
 var LOGOUT_URL = '/account/logout';
@@ -86,16 +85,20 @@ function loadHtml(url, request) {
 }
 
 function runAjaxRequest(ajaxOptions, abortController) {
-    return new Promise((resolve, reject) => {
+    return new Promise(function (resolve, reject) {
         const request = $.ajax(ajaxOptions);
 
         if (abortController) {
-            abortController.signal.onabort = () => request.abort();
+            abortController.signal.onabort = function () {
+                request.abort();
+            };
         }
 
         request
-            .done((response) => resolve(response))
-            .fail((failedRequest, textStatus) => {
+            .done(function (response) {
+                resolve(response);
+            })
+            .fail(function (failedRequest, textStatus) {
                 if (failedRequest.status === HTTP_STATUS_UNAUTHORIZED) {
                     redirectToLogin();
                     return;
@@ -139,7 +142,7 @@ function getErrorMessage(error) {
 
 function removeEmptyValues(request) {
     const cleanedRequest = {};
-    $.each(request || {}, (key, value) => {
+    $.each(request || {}, function (key, value) {
         if (value !== null && value !== undefined && value !== '') {
             cleanedRequest[key] = value;
         }
@@ -208,8 +211,10 @@ function showLoading(title, onCancel) {
         cancelButtonText: 'Hủy tải lên',
         customClass: DIALOG_CLASSES,
         buttonsStyling: false,
-        didOpen: () => Swal.showLoading()
-    }).then((result) => {
+        didOpen: function () {
+            Swal.showLoading();
+        }
+    }).then(function (result) {
         if (onCancel && result.dismiss === Swal.DismissReason.cancel) {
             onCancel();
         }
@@ -226,7 +231,7 @@ function showFieldErrors($form, errors) {
     }
 
     const generalMessages = [];
-    $.each(errors, (fieldName, message) => {
+    $.each(errors, function (fieldName, message) {
         const $message = $form.find('[data-valmsg-for="' + fieldName + '"]');
         if (fieldName === '' || $message.length === 0) {
             generalMessages.push(message);
@@ -271,7 +276,9 @@ async function submitAjaxForm($form, loadingTitle, abortController) {
         return null;
     }
 
-    showLoading(loadingTitle, abortController ? () => abortController.abort() : null);
+    showLoading(loadingTitle, abortController ? function () {
+        abortController.abort();
+    } : null);
     try {
         const response = await sendFormRequest($form.attr('action'), new FormData($form[0]), abortController);
         closeLoading();
@@ -370,12 +377,4 @@ function showFieldError($form, fieldName, message) {
 function clearFieldError($form, fieldName) {
     $form.find('[data-valmsg-for="' + fieldName + '"]').text('');
     $form.find('[name="' + fieldName + '"]').removeClass('is-invalid');
-}
-
-function debounce(callback, delayMilliseconds) {
-    let timerId = null;
-    return function (...callbackArguments) {
-        clearTimeout(timerId);
-        timerId = setTimeout(() => callback.apply(this, callbackArguments), delayMilliseconds);
-    };
 }

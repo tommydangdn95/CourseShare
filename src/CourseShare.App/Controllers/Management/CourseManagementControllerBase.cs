@@ -14,13 +14,13 @@ public abstract class CourseManagementControllerBase : ManagementControllerBase
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken) =>
-        View(ManagementViews.CourseIndex, await _courseService.GetListFilterAsync(IsAdmin, cancellationToken));
+    public async Task<IActionResult> Index() =>
+        View(ManagementViews.CourseIndex, await _courseService.GetListFilterAsync(IsAdmin));
 
     [HttpGet("getlist")]
-    public async Task<IActionResult> GetList(GetListCourse query, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetList(GetListCourse query)
     {
-        var result = await _courseService.GetListAsync(query, CurrentUserId, IsAdmin, cancellationToken);
+        var result = await _courseService.GetListAsync(query, CurrentUserId, IsAdmin);
         if (result.Data is not null)
         {
             result.Data.ManagementBasePath = ManagementBasePath;
@@ -30,30 +30,30 @@ public abstract class CourseManagementControllerBase : ManagementControllerBase
     }
 
     [HttpGet("create")]
-    public async Task<IActionResult> Create(CancellationToken cancellationToken)
+    public async Task<IActionResult> Create()
     {
-        var model = await _courseService.GetForCreateAsync(IsAdmin, cancellationToken);
+        var model = await _courseService.GetForCreateAsync(IsAdmin);
         model.ManagementBasePath = ManagementBasePath;
         return View(ManagementViews.CourseForm, model);
     }
 
     [HttpPost("create")]
-    public async Task<IActionResult> Create(CreateCourse model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(CreateCourse model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        var result = await _courseService.CreateAsync(model, CurrentUserId, IsAdmin, cancellationToken);
+        var result = await _courseService.CreateAsync(model, CurrentUserId, IsAdmin);
         return ToApiResponse(result, () => new { CourseId = result.Data, RedirectUrl = LessonListUrl(result.Data) },
             StatusCodes.Status201Created);
     }
 
     [HttpGet("edit/{id:guid}")]
-    public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Edit(Guid id)
     {
-        var result = await _courseService.GetForEditAsync(id, CurrentUserId, IsAdmin, cancellationToken);
+        var result = await _courseService.GetForEditAsync(id, CurrentUserId, IsAdmin);
         if (result.Data is not null)
         {
             result.Data.ManagementBasePath = ManagementBasePath;
@@ -63,37 +63,37 @@ public abstract class CourseManagementControllerBase : ManagementControllerBase
     }
 
     [HttpPost("edit")]
-    public async Task<IActionResult> Edit(UpdateCourse model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Edit(UpdateCourse model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        var result = await _courseService.UpdateAsync(model, CurrentUserId, IsAdmin, cancellationToken);
+        var result = await _courseService.UpdateAsync(model, CurrentUserId, IsAdmin);
         return ToApiResponse(result, () => new { RedirectUrl = $"{ManagementBasePath}/course/edit/{model.CourseId}" });
     }
 
     [HttpPost("updatestatus")]
-    public async Task<IActionResult> UpdateStatus([FromBody] UpdateCourseStatus model, CancellationToken cancellationToken)
+    public async Task<IActionResult> UpdateStatus([FromBody] UpdateCourseStatus model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _courseService.UpdateStatusAsync(model, CurrentUserId, IsAdmin, cancellationToken));
+        return ToApiResponse(await _courseService.UpdateStatusAsync(model, CurrentUserId, IsAdmin));
     }
 
     [HttpPost("delete")]
-    public async Task<IActionResult> Delete([FromBody] DeleteCourse model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([FromBody] DeleteCourse model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _courseService.DeleteAsync(model, CurrentUserId, IsAdmin, cancellationToken));
+        return ToApiResponse(await _courseService.DeleteAsync(model, CurrentUserId, IsAdmin));
     }
 
     private string LessonListUrl(Guid courseId) => $"{ManagementBasePath}/lesson?courseId={courseId}";

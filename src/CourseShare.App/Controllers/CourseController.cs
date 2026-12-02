@@ -19,21 +19,21 @@ public sealed class CourseController : BaseController
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken) =>
-        View(await _catalogService.GetFilterAsync(cancellationToken));
+    public async Task<IActionResult> Index() =>
+        View(await _catalogService.GetFilterAsync());
 
     [HttpGet("getlist")]
-    public async Task<IActionResult> GetList(GetListCatalogCourse query, CancellationToken cancellationToken) =>
-        PartialOrError(await _catalogService.GetListAsync(query, cancellationToken), "_ListCourse");
+    public async Task<IActionResult> GetList(GetListCatalogCourse query) =>
+        PartialOrError(await _catalogService.GetListAsync(query), "_ListCourse");
 
     [HttpGet("detail/{slug}")]
-    public async Task<IActionResult> Detail(string slug, CancellationToken cancellationToken) =>
-        ViewOrError(await GetDetailAsync(slug, cancellationToken));
+    public async Task<IActionResult> Detail(string slug) =>
+        ViewOrError(await GetDetailAsync(slug));
 
     [HttpGet("getdetail")]
-    public async Task<IActionResult> GetDetail(string slug, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetDetail(string slug)
     {
-        var result = await GetDetailAsync(slug, cancellationToken);
+        var result = await GetDetailAsync(slug);
         if (result.IsSuccess)
         {
             _recentlyViewedCourses.Add(result.Data!.Course.CourseId);
@@ -42,6 +42,6 @@ public sealed class CourseController : BaseController
         return PartialOrError(result, "_CourseDetail");
     }
 
-    private Task<IResultData<CourseDetailPage>> GetDetailAsync(string slug, CancellationToken cancellationToken) =>
-        _catalogService.GetDetailAsync(slug, CurrentUserIdOrNull, IsAdmin, IsStudent, cancellationToken);
+    private Task<IResultData<CourseDetailPage>> GetDetailAsync(string slug) =>
+        _catalogService.GetDetailAsync(slug, CurrentUserIdOrNull, IsAdmin, IsStudent);
 }

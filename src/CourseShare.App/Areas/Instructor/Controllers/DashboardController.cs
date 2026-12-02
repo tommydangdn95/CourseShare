@@ -23,6 +23,6 @@ public sealed class DashboardController : BaseController
     public IActionResult Index() => View();
 
     [HttpGet("getsummary")]
-    public async Task<IActionResult> GetSummary(CancellationToken cancellationToken) =>
-        PartialView("_DashboardSummary", await _dashboardService.GetInstructorSummaryAsync(CurrentUserId, cancellationToken));
+    public async Task<IActionResult> GetSummary() =>
+        PartialView("_DashboardSummary", await _dashboardService.GetInstructorSummaryAsync(CurrentUserId));
 }

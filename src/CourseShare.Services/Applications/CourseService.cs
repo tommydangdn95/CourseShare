@@ -35,12 +35,12 @@ public class CourseService : ICourseService
         _catalogCache = catalogCache;
     }
 
-    public async Task<CourseListFilter> GetListFilterAsync(bool isAdmin, CancellationToken cancellationToken)
+    public async Task<CourseListFilter> GetListFilterAsync(bool isAdmin)
     {
         var statusOptions = EnumHelper.ToSelectList<CourseStatus>();
         statusOptions.Insert(0, new SelectListItem("Tất cả trạng thái", string.Empty));
 
-        var instructorOptions = isAdmin ? await GetInstructorOptionsAsync(null, cancellationToken) : new List<SelectListItem>();
+        var instructorOptions = isAdmin ? await GetInstructorOptionsAsync(null) : new List<SelectListItem>();
         instructorOptions.Insert(0, new SelectListItem("Tất cả giảng viên", string.Empty));
 
         return new CourseListFilter
@@ -51,8 +51,7 @@ public class CourseService : ICourseService
         };
     }
 
-    public async Task<IResultData<CourseList>> GetListAsync(GetListCourse query, Guid userId, bool isAdmin,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<CourseList>> GetListAsync(GetListCourse query, Guid userId, bool isAdmin)
     {
         var criteria = new GetListCourseCriteria
         {
@@ -64,7 +63,7 @@ public class CourseService : ICourseService
             RowsPerPage = GetListCourse.DefaultRowsPerPage
         };
 
-        var pagedCourses = await _courseRepository.GetListAsync(criteria, cancellationToken);
+        var pagedCourses = await _courseRepository.GetListAsync(criteria);
         return ResultData<CourseList>.SuccessData(new CourseList
         {
             Items = pagedCourses.Items.Select(ToViewItem).ToList(),
@@ -74,17 +73,16 @@ public class CourseService : ICourseService
         });
     }
 
-    public async Task<CreateCourse> GetForCreateAsync(bool isAdmin, CancellationToken cancellationToken)
+    public async Task<CreateCourse> GetForCreateAsync(bool isAdmin)
     {
         var model = new CreateCourse();
-        await FillOptionsAsync(model, isAdmin, cancellationToken);
+        await FillOptionsAsync(model, isAdmin);
         return model;
     }
 
-    public async Task<IResultData<UpdateCourse>> GetForEditAsync(Guid courseId, Guid userId, bool isAdmin,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<UpdateCourse>> GetForEditAsync(Guid courseId, Guid userId, bool isAdmin)
     {
-        var courseResult = await FindManageableCourseAsync(courseId, userId, isAdmin, cancellationToken);
+        var courseResult = await FindManageableCourseAsync(courseId, userId, isAdmin);
         if (!courseResult.IsSuccess)
         {
             return ResultData<UpdateCourse>.From(courseResult);
@@ -106,21 +104,20 @@ public class CourseService : ICourseService
             LessonCount = course.LessonCount,
             EnrollmentCount = course.EnrollmentCount
         };
-        await FillOptionsAsync(model, isAdmin, cancellationToken);
+        await FillOptionsAsync(model, isAdmin);
 
         return ResultData<UpdateCourse>.SuccessData(model);
     }
 
-    public async Task<IResultData<Guid>> CreateAsync(CreateCourse model, Guid userId, bool isAdmin,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<Guid>> CreateAsync(CreateCourse model, Guid userId, bool isAdmin)
     {
-        var referenceCheck = await CheckReferencesAsync(model, isAdmin, cancellationToken);
+        var referenceCheck = await CheckReferencesAsync(model, isAdmin);
         if (!referenceCheck.IsSuccess)
         {
             return ResultData<Guid>.From(referenceCheck);
         }
 
-        var thumbnailResult = await SaveThumbnailAsync(model, cancellationToken);
+        var thumbnailResult = await SaveThumbnailAsync(model);
         if (!thumbnailResult.IsSuccess)
         {
             return ResultData<Guid>.From(thumbnailResult);
@@ -130,7 +127,7 @@ public class CourseService : ICourseService
         var course = new Course
         {
             Slug = await SlugGenerator.GenerateUniqueAsync(title, SlugGenerator.CourseSlugMaximumLength,
-                slug => _courseRepository.SlugExistsAsync(slug, cancellationToken)),
+                slug => _courseRepository.SlugExistsAsync(slug)),
             InstructorId = isAdmin && model.InstructorId.HasValue ? model.InstructorId.Value : userId,
             Status = CourseStatus.Draft,
             ThumbnailPath = thumbnailResult.Data
@@ -138,7 +135,7 @@ public class CourseService : ICourseService
         ApplyChanges(course, model);
         course.MarkCreated(userId);
 
-        if (!await _courseRepository.CreateAsync(course, cancellationToken))
+        if (!await _courseRepository.CreateAsync(course))
         {
             return ResultData<Guid>.From(Result.Failed("Không lưu được khóa học."));
         }
@@ -147,21 +144,21 @@ public class CourseService : ICourseService
         return ResultData<Guid>.SuccessData("Đã tạo khóa học. Hãy thêm bài giảng để có thể xuất bản.", course.Id);
     }
 
-    public async Task<IResult> UpdateAsync(UpdateCourse model, Guid userId, bool isAdmin, CancellationToken cancellationToken)
+    public async Task<IResult> UpdateAsync(UpdateCourse model, Guid userId, bool isAdmin)
     {
-        var courseResult = await FindManageableCourseAsync(model.CourseId, userId, isAdmin, cancellationToken);
+        var courseResult = await FindManageableCourseAsync(model.CourseId, userId, isAdmin);
         if (!courseResult.IsSuccess)
         {
             return courseResult;
         }
 
-        var referenceCheck = await CheckReferencesAsync(model, isAdmin, cancellationToken);
+        var referenceCheck = await CheckReferencesAsync(model, isAdmin);
         if (!referenceCheck.IsSuccess)
         {
             return referenceCheck;
         }
 
-        var thumbnailResult = await SaveThumbnailAsync(model, cancellationToken);
+        var thumbnailResult = await SaveThumbnailAsync(model);
         if (!thumbnailResult.IsSuccess)
         {
             return thumbnailResult;
@@ -177,7 +174,7 @@ public class CourseService : ICourseService
 
         course.MarkUpdated(userId);
 
-        if (!await _courseRepository.UpdateAsync(course, cancellationToken))
+        if (!await _courseRepository.UpdateAsync(course))
         {
             return Result.Failed("Không lưu được khóa học.");
         }
@@ -186,10 +183,9 @@ public class CourseService : ICourseService
         return Result.Success("Đã lưu khóa học.");
     }
 
-    public async Task<IResult> UpdateStatusAsync(UpdateCourseStatus model, Guid userId, bool isAdmin,
-        CancellationToken cancellationToken)
+    public async Task<IResult> UpdateStatusAsync(UpdateCourseStatus model, Guid userId, bool isAdmin)
     {
-        var courseResult = await FindManageableCourseAsync(model.CourseId, userId, isAdmin, cancellationToken);
+        var courseResult = await FindManageableCourseAsync(model.CourseId, userId, isAdmin);
         if (!courseResult.IsSuccess)
         {
             return courseResult;
@@ -210,7 +206,7 @@ public class CourseService : ICourseService
 
         course.MarkUpdated(userId);
 
-        if (!await _courseRepository.UpdateAsync(course, cancellationToken))
+        if (!await _courseRepository.UpdateAsync(course))
         {
             return Result.Failed("Không đổi được trạng thái khóa học.");
         }
@@ -219,9 +215,9 @@ public class CourseService : ICourseService
         return Result.Success(model.Status == CourseStatus.Published ? "Đã xuất bản khóa học." : "Đã ẩn khóa học.");
     }
 
-    public async Task<IResult> DeleteAsync(DeleteCourse model, Guid userId, bool isAdmin, CancellationToken cancellationToken)
+    public async Task<IResult> DeleteAsync(DeleteCourse model, Guid userId, bool isAdmin)
     {
-        var courseResult = await FindManageableCourseAsync(model.CourseId, userId, isAdmin, cancellationToken);
+        var courseResult = await FindManageableCourseAsync(model.CourseId, userId, isAdmin);
         if (!courseResult.IsSuccess)
         {
             return courseResult;
@@ -233,7 +229,7 @@ public class CourseService : ICourseService
             return Result.Conflict($"Khóa học có {course.EnrollmentCount} học viên, học viên sẽ không truy cập được nữa.");
         }
 
-        if (!await _courseRepository.DeleteAsync(course.Id, userId, cancellationToken))
+        if (!await _courseRepository.DeleteAsync(course.Id, userId))
         {
             return Result.Failed("Không xóa được khóa học.");
         }
@@ -242,10 +238,9 @@ public class CourseService : ICourseService
         return Result.Success("Đã xóa khóa học.");
     }
 
-    private async Task<IResultData<Course>> FindManageableCourseAsync(Guid courseId, Guid userId, bool isAdmin,
-        CancellationToken cancellationToken)
+    private async Task<IResultData<Course>> FindManageableCourseAsync(Guid courseId, Guid userId, bool isAdmin)
     {
-        var course = await _courseRepository.GetByIdAsync(courseId, cancellationToken);
+        var course = await _courseRepository.GetByIdAsync(courseId);
         if (course is null)
         {
             return ResultData<Course>.From(Result.NotFound(CourseNotFoundMessage));
@@ -256,9 +251,9 @@ public class CourseService : ICourseService
             : ResultData<Course>.From(Result.Forbidden(ForbiddenMessage));
     }
 
-    private async Task<IResult> CheckReferencesAsync(CreateCourse model, bool isAdmin, CancellationToken cancellationToken)
+    private async Task<IResult> CheckReferencesAsync(CreateCourse model, bool isAdmin)
     {
-        if (!model.CategoryId.HasValue || !await _categoryRepository.ExistsAsync(model.CategoryId.Value, cancellationToken))
+        if (!model.CategoryId.HasValue || !await _categoryRepository.ExistsAsync(model.CategoryId.Value))
         {
             return Result.InvalidField(nameof(CreateCourse.CategoryId), "Vui lòng chọn danh mục hợp lệ.");
         }
@@ -268,20 +263,20 @@ public class CourseService : ICourseService
             return Result.Success();
         }
 
-        var instructor = await _userRepository.GetInRolesAsync(model.InstructorId.Value, RoleConst.CourseOwners, cancellationToken);
+        var instructor = await _userRepository.GetInRolesAsync(model.InstructorId.Value, RoleConst.CourseOwners);
         return instructor is null
             ? Result.InvalidField(nameof(CreateCourse.InstructorId), "Giảng viên không hợp lệ.")
             : Result.Success();
     }
 
-    private async Task<IResultData<string?>> SaveThumbnailAsync(CreateCourse model, CancellationToken cancellationToken)
+    private async Task<IResultData<string?>> SaveThumbnailAsync(CreateCourse model)
     {
         if (model.Thumbnail is null)
         {
             return ResultData<string?>.SuccessData(null);
         }
 
-        var saveResult = await _uploadService.SaveImageAsync(model.Thumbnail, nameof(CreateCourse.Thumbnail), cancellationToken);
+        var saveResult = await _uploadService.SaveImageAsync(model.Thumbnail, nameof(CreateCourse.Thumbnail));
         return saveResult.IsSuccess
             ? ResultData<string?>.SuccessData(saveResult.Data!.RelativePath)
             : ResultData<string?>.From(saveResult);
@@ -300,22 +295,22 @@ public class CourseService : ICourseService
             _ => Result.Failed("Không thể chuyển khóa học về trạng thái nháp.")
         };
 
-    private async Task FillOptionsAsync(CreateCourse model, bool isAdmin, CancellationToken cancellationToken)
+    private async Task FillOptionsAsync(CreateCourse model, bool isAdmin)
     {
-        model.CategoryOptions = await _categoryService.GetSelectListAsync(model.CategoryId, cancellationToken);
+        model.CategoryOptions = await _categoryService.GetSelectListAsync(model.CategoryId);
         model.LevelOptions = EnumHelper.ToSelectList<CourseLevel>(model.Level);
         model.CanChooseInstructor = isAdmin;
         model.MaximumImageSizeInMegabytes = _uploadService.MaximumImageSizeInMegabytes;
 
         if (isAdmin)
         {
-            model.InstructorOptions = await GetInstructorOptionsAsync(model.InstructorId, cancellationToken);
+            model.InstructorOptions = await GetInstructorOptionsAsync(model.InstructorId);
         }
     }
 
-    private async Task<List<SelectListItem>> GetInstructorOptionsAsync(Guid? selectedInstructorId, CancellationToken cancellationToken)
+    private async Task<List<SelectListItem>> GetInstructorOptionsAsync(Guid? selectedInstructorId)
     {
-        var instructors = await _userRepository.GetListByRolesAsync(RoleConst.CourseOwners, cancellationToken);
+        var instructors = await _userRepository.GetListByRolesAsync(RoleConst.CourseOwners);
         return instructors
             .Select(instructor => new SelectListItem(
                 $"{instructor.FullName} ({instructor.Email})",

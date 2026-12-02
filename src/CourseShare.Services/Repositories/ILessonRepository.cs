@@ -5,13 +5,13 @@ namespace CourseShare.Services.Repositories;
 
 public interface ILessonRepository
 {
-    Task<bool> CreateAsync(Lesson lesson, Course course, CancellationToken cancellationToken);
-    Task<bool> UpdateAsync(Lesson lesson, Course course, CancellationToken cancellationToken);
-    Task<bool> DeleteAsync(Lesson lesson, Course course, Guid deletedBy, CancellationToken cancellationToken);
-    Task<bool> ReorderAsync(IReadOnlyList<Lesson> lessons, CancellationToken cancellationToken);
-    Task<Lesson?> GetByIdAsync(Guid lessonId, CancellationToken cancellationToken);
-    Task<List<Lesson>> GetTrackedByCourseAsync(Guid courseId, CancellationToken cancellationToken);
-    Task<List<LessonItem>> GetListByCourseAsync(Guid courseId, CancellationToken cancellationToken);
-    Task<int> GetMaxOrderIndexAsync(Guid courseId, CancellationToken cancellationToken);
-    Task<int> CountAsync(Guid? instructorId, CancellationToken cancellationToken);
+    Task<bool> CreateAsync(Lesson lesson, Course course);
+    Task<bool> UpdateAsync(Lesson lesson, Course course);
+    Task<bool> DeleteAsync(Lesson lesson, Course course, Guid deletedBy);
+    Task<bool> ReorderAsync(IReadOnlyList<Lesson> lessons);
+    Task<Lesson?> GetByIdAsync(Guid lessonId);
+    Task<List<Lesson>> GetTrackedByCourseAsync(Guid courseId);
+    Task<List<LessonItem>> GetListByCourseAsync(Guid courseId);
+    Task<int> GetMaxOrderIndexAsync(Guid courseId);
+    Task<int> CountAsync(Guid? instructorId);
 }

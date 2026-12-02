@@ -32,12 +32,11 @@ public class LearningService : ILearningService
         _catalogCache = catalogCache;
     }
 
-    public async Task<IResultData<LearningCourseList>> GetListAsync(GetListLearning query, Guid userId,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<LearningCourseList>> GetListAsync(GetListLearning query, Guid userId)
     {
-        var counts = await _enrollmentRepository.CountByStatusAsync(userId, cancellationToken);
+        var counts = await _enrollmentRepository.CountByStatusAsync(userId);
         var enrollments = await _enrollmentRepository.GetListAsync(
-            new GetListEnrollmentCriteria { UserId = userId, Status = query.Status }, cancellationToken);
+            new GetListEnrollmentCriteria { UserId = userId, Status = query.Status });
 
         return ResultData<LearningCourseList>.SuccessData(new LearningCourseList
         {
@@ -60,10 +59,9 @@ public class LearningService : ILearningService
         });
     }
 
-    public async Task<IResultData<LearningCourse>> GetCourseAsync(string courseSlug, Guid userId, bool isAdmin,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<LearningCourse>> GetCourseAsync(string courseSlug, Guid userId, bool isAdmin)
     {
-        var accessResult = await FindAccessibleCourseAsync(courseSlug, userId, isAdmin, cancellationToken);
+        var accessResult = await FindAccessibleCourseAsync(courseSlug, userId, isAdmin);
         if (!accessResult.IsSuccess)
         {
             return ResultData<LearningCourse>.From(accessResult);
@@ -72,17 +70,16 @@ public class LearningService : ILearningService
         return ResultData<LearningCourse>.SuccessData(ToLearningCourse(accessResult.Data.Course));
     }
 
-    public async Task<IResultData<LearningPage>> GetLessonAsync(GetLearningLesson query, Guid userId, bool isAdmin,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<LearningPage>> GetLessonAsync(GetLearningLesson query, Guid userId, bool isAdmin)
     {
-        var accessResult = await FindAccessibleCourseAsync(query.CourseSlug, userId, isAdmin, cancellationToken);
+        var accessResult = await FindAccessibleCourseAsync(query.CourseSlug, userId, isAdmin);
         if (!accessResult.IsSuccess)
         {
             return ResultData<LearningPage>.From(accessResult);
         }
 
         var (course, enrollment) = accessResult.Data;
-        var lessons = await GetCachedLessonsAsync(course.Id, cancellationToken);
+        var lessons = await GetCachedLessonsAsync(course.Id);
         if (lessons.Count == 0)
         {
             return ResultData<LearningPage>.From(Result.NotFound("Khóa học chưa có bài giảng."));
@@ -95,7 +92,7 @@ public class LearningService : ILearningService
         }
 
         lessonIndex = Math.Max(0, lessonIndex);
-        var currentLesson = await _lessonRepository.GetByIdAsync(lessons[lessonIndex].LessonId, cancellationToken);
+        var currentLesson = await _lessonRepository.GetByIdAsync(lessons[lessonIndex].LessonId);
         if (currentLesson is null)
         {
             return ResultData<LearningPage>.From(Result.NotFound(LessonNotFoundMessage));
@@ -103,12 +100,12 @@ public class LearningService : ILearningService
 
         if (enrollment is not null)
         {
-            await RecordAccessAsync(enrollment, currentLesson.Id, userId, cancellationToken);
+            await RecordAccessAsync(enrollment, currentLesson.Id, userId);
         }
 
         var progress = enrollment is null
             ? new ProgressSummary { LessonCount = lessons.Count }
-            : await BuildProgressAsync(userId, course.Id, lessons, cancellationToken);
+            : await BuildProgressAsync(userId, course.Id, lessons);
 
         return ResultData<LearningPage>.SuccessData(new LearningPage
         {
@@ -130,25 +127,22 @@ public class LearningService : ILearningService
         });
     }
 
-    public Task<IResultData<ProgressSummary>> CompleteAsync(UpdateLessonProgress model, Guid userId,
-        CancellationToken cancellationToken) =>
-        SetCompletionAsync(model.LessonId, userId, isCompleted: true, cancellationToken);
+    public Task<IResultData<ProgressSummary>> CompleteAsync(UpdateLessonProgress model, Guid userId) =>
+        SetCompletionAsync(model.LessonId, userId, isCompleted: true);
 
-    public Task<IResultData<ProgressSummary>> UncompleteAsync(UpdateLessonProgress model, Guid userId,
-        CancellationToken cancellationToken) =>
-        SetCompletionAsync(model.LessonId, userId, isCompleted: false, cancellationToken);
+    public Task<IResultData<ProgressSummary>> UncompleteAsync(UpdateLessonProgress model, Guid userId) =>
+        SetCompletionAsync(model.LessonId, userId, isCompleted: false);
 
-    private async Task<IResultData<ProgressSummary>> SetCompletionAsync(Guid lessonId, Guid userId, bool isCompleted,
-        CancellationToken cancellationToken)
+    private async Task<IResultData<ProgressSummary>> SetCompletionAsync(Guid lessonId, Guid userId, bool isCompleted)
     {
-        var lesson = await _lessonRepository.GetByIdAsync(lessonId, cancellationToken);
+        var lesson = await _lessonRepository.GetByIdAsync(lessonId);
         if (lesson is null)
         {
             return ResultData<ProgressSummary>.From(Result.NotFound(LessonNotFoundMessage));
         }
 
-        var course = await _courseRepository.GetByIdAsync(lesson.CourseId, cancellationToken);
-        var enrollment = await _enrollmentRepository.GetAsync(userId, lesson.CourseId, cancellationToken);
+        var course = await _courseRepository.GetByIdAsync(lesson.CourseId);
+        var enrollment = await _enrollmentRepository.GetAsync(userId, lesson.CourseId);
         if (course is null || course.Status != CourseStatus.Published || enrollment is null)
         {
             return ResultData<ProgressSummary>.From(Result.Forbidden("Bạn cần đăng ký khóa học để lưu tiến độ."));
@@ -156,31 +150,31 @@ public class LearningService : ILearningService
 
         try
         {
-            await SaveCompletionAsync(lesson, userId, isCompleted, cancellationToken);
+            await SaveCompletionAsync(lesson, userId, isCompleted);
         }
         catch (DbUpdateException)
         {
             return ResultData<ProgressSummary>.From(Result.Failed("Không lưu được tiến độ. Vui lòng thử lại."));
         }
 
-        var lessons = await GetCachedLessonsAsync(lesson.CourseId, cancellationToken);
-        var progress = await BuildProgressAsync(userId, lesson.CourseId, lessons, cancellationToken);
-        await UpdateCourseCompletionAsync(enrollment, progress, userId, cancellationToken);
+        var lessons = await GetCachedLessonsAsync(lesson.CourseId);
+        var progress = await BuildProgressAsync(userId, lesson.CourseId, lessons);
+        await UpdateCourseCompletionAsync(enrollment, progress, userId);
 
         return ResultData<ProgressSummary>.SuccessData(
             isCompleted ? "Đã đánh dấu hoàn thành bài học." : "Đã bỏ đánh dấu hoàn thành.", progress);
     }
 
     private async Task<IResultData<(Course Course, Enrollment? Enrollment)>> FindAccessibleCourseAsync(string courseSlug,
-        Guid userId, bool isAdmin, CancellationToken cancellationToken)
+        Guid userId, bool isAdmin)
     {
-        var course = await _courseRepository.GetBySlugAsync(courseSlug, cancellationToken);
+        var course = await _courseRepository.GetBySlugAsync(courseSlug);
         if (course is null)
         {
             return ResultData<(Course, Enrollment?)>.From(Result.NotFound(CourseNotFoundMessage));
         }
 
-        var enrollment = await _enrollmentRepository.GetAsync(userId, course.Id, cancellationToken);
+        var enrollment = await _enrollmentRepository.GetAsync(userId, course.Id);
         if (isAdmin || course.InstructorId == userId)
         {
             return ResultData<(Course, Enrollment?)>.SuccessData((course, enrollment));
@@ -196,9 +190,9 @@ public class LearningService : ILearningService
             : ResultData<(Course, Enrollment?)>.SuccessData((course, enrollment));
     }
 
-    private async Task<List<LearningLessonItem>> GetCachedLessonsAsync(Guid courseId, CancellationToken cancellationToken) =>
+    private async Task<List<LearningLessonItem>> GetCachedLessonsAsync(Guid courseId) =>
         await _catalogCache.GetOrCreateAsync(CacheEntry.CourseLessons(courseId), async () =>
-            (await _lessonRepository.GetListByCourseAsync(courseId, cancellationToken))
+            (await _lessonRepository.GetListByCourseAsync(courseId))
                 .Select(lesson => new LearningLessonItem
                 {
                     LessonId = lesson.LessonId,
@@ -209,17 +203,17 @@ public class LearningService : ILearningService
                 })
                 .ToList());
 
-    private async Task RecordAccessAsync(Enrollment enrollment, Guid lessonId, Guid userId, CancellationToken cancellationToken)
+    private async Task RecordAccessAsync(Enrollment enrollment, Guid lessonId, Guid userId)
     {
         enrollment.LastAccessedLessonId = lessonId;
         enrollment.LastAccessedDate = DateTime.UtcNow;
         enrollment.MarkUpdated(userId);
-        await _enrollmentRepository.UpdateAsync(enrollment, cancellationToken);
+        await _enrollmentRepository.UpdateAsync(enrollment);
     }
 
-    private async Task SaveCompletionAsync(Lesson lesson, Guid userId, bool isCompleted, CancellationToken cancellationToken)
+    private async Task SaveCompletionAsync(Lesson lesson, Guid userId, bool isCompleted)
     {
-        var progress = await _lessonProgressRepository.GetIncludingDeletedAsync(userId, lesson.Id, cancellationToken);
+        var progress = await _lessonProgressRepository.GetIncludingDeletedAsync(userId, lesson.Id);
 
         if (isCompleted && progress is null)
         {
@@ -231,7 +225,7 @@ public class LearningService : ILearningService
                 CompletedDate = DateTime.UtcNow
             };
             newProgress.MarkCreated(userId);
-            await _lessonProgressRepository.CreateAsync(newProgress, cancellationToken);
+            await _lessonProgressRepository.CreateAsync(newProgress);
             return;
         }
 
@@ -239,19 +233,18 @@ public class LearningService : ILearningService
         {
             progress.Restore(userId);
             progress.CompletedDate = DateTime.UtcNow;
-            await _lessonProgressRepository.UpdateAsync(progress, cancellationToken);
+            await _lessonProgressRepository.UpdateAsync(progress);
             return;
         }
 
         if (!isCompleted && progress is { IsDeleted: false })
         {
             progress.MarkDeleted(userId);
-            await _lessonProgressRepository.UpdateAsync(progress, cancellationToken);
+            await _lessonProgressRepository.UpdateAsync(progress);
         }
     }
 
-    private async Task UpdateCourseCompletionAsync(Enrollment enrollment, ProgressSummary progress, Guid userId,
-        CancellationToken cancellationToken)
+    private async Task UpdateCourseCompletionAsync(Enrollment enrollment, ProgressSummary progress, Guid userId)
     {
         var isCourseCompleted = progress.LessonCount > 0 && progress.ProgressPercent == FullProgressPercent;
         var completedDate = isCourseCompleted ? enrollment.CompletedDate ?? DateTime.UtcNow : (DateTime?)null;
@@ -262,13 +255,12 @@ public class LearningService : ILearningService
 
         enrollment.CompletedDate = completedDate;
         enrollment.MarkUpdated(userId);
-        await _enrollmentRepository.UpdateAsync(enrollment, cancellationToken);
+        await _enrollmentRepository.UpdateAsync(enrollment);
     }
 
-    private async Task<ProgressSummary> BuildProgressAsync(Guid userId, Guid courseId, IReadOnlyList<LearningLessonItem> lessons,
-        CancellationToken cancellationToken)
+    private async Task<ProgressSummary> BuildProgressAsync(Guid userId, Guid courseId, IReadOnlyList<LearningLessonItem> lessons)
     {
-        var completedLessonIds = await _lessonProgressRepository.GetCompletedLessonIdsAsync(userId, courseId, cancellationToken);
+        var completedLessonIds = await _lessonProgressRepository.GetCompletedLessonIdsAsync(userId, courseId);
         var currentLessonIds = lessons.Select(lesson => lesson.LessonId).ToHashSet();
         var completedCurrentLessonIds = completedLessonIds.Where(currentLessonIds.Contains).ToList();
 

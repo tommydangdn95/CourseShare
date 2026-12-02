@@ -91,35 +91,35 @@ public class UserRepository : IUserRepository
         return await _userManager.ResetAccessFailedCountAsync(user);
     }
 
-    public async Task<PagedResult<UserItem>> GetListAsync(GetListUserCriteria criteria, CancellationToken cancellationToken)
+    public async Task<PagedResult<UserItem>> GetListAsync(GetListUserCriteria criteria)
     {
         var query = FilterUsers(criteria);
 
-        var totalCount = await query.CountAsync(cancellationToken);
+        var totalCount = await query.CountAsync();
         var items = await SelectItems(query
                 .OrderBy(user => user.FullName)
                 .ThenBy(user => user.Id)
                 .Skip((criteria.Page - 1) * criteria.RowsPerPage)
                 .Take(criteria.RowsPerPage))
-            .ToListAsync(cancellationToken);
+            .ToListAsync();
 
         return new PagedResult<UserItem>(items, totalCount, criteria.Page, criteria.RowsPerPage);
     }
 
-    public Task<List<UserItem>> GetListByRolesAsync(IReadOnlyCollection<string> roles, CancellationToken cancellationToken) =>
-        SelectItems(UsersInRoles(roles).OrderBy(user => user.FullName)).ToListAsync(cancellationToken);
+    public Task<List<UserItem>> GetListByRolesAsync(IReadOnlyCollection<string> roles) =>
+        SelectItems(UsersInRoles(roles).OrderBy(user => user.FullName)).ToListAsync();
 
-    public Task<UserItem?> GetInRolesAsync(Guid userId, IReadOnlyCollection<string> roles, CancellationToken cancellationToken) =>
-        SelectItems(UsersInRoles(roles).Where(user => user.Id == userId)).FirstOrDefaultAsync(cancellationToken);
+    public Task<UserItem?> GetInRolesAsync(Guid userId, IReadOnlyCollection<string> roles) =>
+        SelectItems(UsersInRoles(roles).Where(user => user.Id == userId)).FirstOrDefaultAsync();
 
-    public Task<int> CountAsync(CancellationToken cancellationToken) => _dbContext.Users.CountAsync(cancellationToken);
+    public Task<int> CountAsync() => _dbContext.Users.CountAsync();
 
-    public Task<int> CountByRoleAsync(string role, CancellationToken cancellationToken) =>
+    public Task<int> CountByRoleAsync(string role) =>
         (from userRole in _dbContext.UserRoles
          join identityRole in _dbContext.Roles on userRole.RoleId equals identityRole.Id
          where identityRole.Name == role
          select userRole.UserId)
-        .CountAsync(cancellationToken);
+        .CountAsync();
 
     private IQueryable<ApplicationUser> FilterUsers(GetListUserCriteria criteria)
     {

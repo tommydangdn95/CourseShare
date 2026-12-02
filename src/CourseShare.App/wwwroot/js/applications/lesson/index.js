@@ -40,7 +40,7 @@ function enableLessonReordering() {
     Sortable.create($sortableBody[0], {
         handle: '.cs-drag-handle',
         animation: 120,
-        onEnd: (sortEvent) => {
+        onEnd: function (sortEvent) {
             if (sortEvent.oldIndex !== sortEvent.newIndex) {
                 onReorderLesson();
             }
@@ -49,8 +49,12 @@ function enableLessonReordering() {
 }
 
 async function onReorderLesson() {
-    const lessonIds = findLessonRows().toArray().map((row) => $(row).data('lessonId'));
-    findLessonRows().each((index, row) => $(row).find('.js-lesson-order').text(String(index + 1)));
+    const lessonIds = findLessonRows().toArray().map(function (row) {
+        return $(row).data('lessonId');
+    });
+    findLessonRows().each(function (index, row) {
+        $(row).find('.js-lesson-order').text(String(index + 1));
+    });
 
     try {
         const response = await sendApiRequest(getLessonBaseUrl() + '/reorder', { CourseId: getLessonCourseId(), LessonIds: lessonIds });

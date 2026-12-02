@@ -27,10 +27,8 @@ public class AccountService : IAccountService
         _uploadService = uploadService;
     }
 
-    public async Task<IResult> LoginAsync(Login model, CancellationToken cancellationToken)
+    public async Task<IResult> LoginAsync(Login model)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
         var user = await _userRepository.FindByEmailAsync(model.Email.Trim());
         if (user is null)
         {
@@ -51,10 +49,8 @@ public class AccountService : IAccountService
         return signInResult.Succeeded ? Result.Success("Đăng nhập thành công.") : Result.Failed(InvalidCredentialsMessage);
     }
 
-    public async Task<IResult> RegisterAsync(Register model, CancellationToken cancellationToken)
+    public async Task<IResult> RegisterAsync(Register model)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
         var email = model.Email.Trim();
         var user = new ApplicationUser
         {
@@ -77,10 +73,8 @@ public class AccountService : IAccountService
 
     public Task LogoutAsync() => _accountRepository.SignOutAsync();
 
-    public async Task<IResultData<UpdateProfile>> GetProfileAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<IResultData<UpdateProfile>> GetProfileAsync(Guid userId)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
         var user = await _userRepository.FindByIdAsync(userId);
         if (user is null)
         {
@@ -99,7 +93,7 @@ public class AccountService : IAccountService
         });
     }
 
-    public async Task<IResult> UpdateProfileAsync(UpdateProfile model, Guid userId, CancellationToken cancellationToken)
+    public async Task<IResult> UpdateProfileAsync(UpdateProfile model, Guid userId)
     {
         var user = await _userRepository.FindByIdAsync(userId);
         if (user is null)
@@ -109,7 +103,7 @@ public class AccountService : IAccountService
 
         if (model.Avatar is not null)
         {
-            var avatarResult = await _uploadService.SaveImageAsync(model.Avatar, nameof(UpdateProfile.Avatar), cancellationToken);
+            var avatarResult = await _uploadService.SaveImageAsync(model.Avatar, nameof(UpdateProfile.Avatar));
             if (!avatarResult.IsSuccess)
             {
                 return avatarResult;
@@ -131,10 +125,8 @@ public class AccountService : IAccountService
         return Result.Success("Đã lưu hồ sơ.");
     }
 
-    public async Task<IResult> ChangePasswordAsync(ChangePassword model, Guid userId, CancellationToken cancellationToken)
+    public async Task<IResult> ChangePasswordAsync(ChangePassword model, Guid userId)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
         var user = await _userRepository.FindByIdAsync(userId);
         if (user is null)
         {

@@ -16,19 +16,19 @@ public class CategoryRepository : ICategoryRepository
         _dbContext = dbContext;
     }
 
-    public async Task<bool> CreateAsync(Category category, CancellationToken cancellationToken)
+    public async Task<bool> CreateAsync(Category category)
     {
         _dbContext.Categories.Add(category);
-        return await _dbContext.SaveChangesAsync(cancellationToken) > 0;
+        return await _dbContext.SaveChangesAsync() > 0;
     }
 
-    public async Task<bool> UpdateAsync(Category category, CancellationToken cancellationToken)
+    public async Task<bool> UpdateAsync(Category category)
     {
         _dbContext.Categories.Update(category);
-        return await _dbContext.SaveChangesAsync(cancellationToken) > 0;
+        return await _dbContext.SaveChangesAsync() > 0;
     }
 
-    public async Task<bool> DeleteAsync(Guid categoryId, Guid deletedBy, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(Guid categoryId, Guid deletedBy)
     {
         var now = DateTime.UtcNow;
         var affectedRows = await _dbContext.Categories
@@ -38,28 +38,28 @@ public class CategoryRepository : ICategoryRepository
                 .SetProperty(category => category.DeletedDate, now)
                 .SetProperty(category => category.DeletedBy, deletedBy)
                 .SetProperty(category => category.UpdatedDate, now)
-                .SetProperty(category => category.UpdatedBy, deletedBy), cancellationToken);
+                .SetProperty(category => category.UpdatedBy, deletedBy));
 
         return affectedRows > 0;
     }
 
-    public Task<Category?> GetByIdAsync(Guid categoryId, CancellationToken cancellationToken) =>
-        _dbContext.Categories.FirstOrDefaultAsync(category => category.Id == categoryId, cancellationToken);
+    public Task<Category?> GetByIdAsync(Guid categoryId) =>
+        _dbContext.Categories.FirstOrDefaultAsync(category => category.Id == categoryId);
 
-    public Task<bool> ExistsAsync(Guid categoryId, CancellationToken cancellationToken) =>
-        _dbContext.Categories.AnyAsync(category => category.Id == categoryId, cancellationToken);
+    public Task<bool> ExistsAsync(Guid categoryId) =>
+        _dbContext.Categories.AnyAsync(category => category.Id == categoryId);
 
-    public Task<bool> NameExistsAsync(string name, Guid? excludedCategoryId, CancellationToken cancellationToken) =>
-        _dbContext.Categories.AnyAsync(category => category.Name == name && category.Id != excludedCategoryId, cancellationToken);
+    public Task<bool> NameExistsAsync(string name, Guid? excludedCategoryId) =>
+        _dbContext.Categories.AnyAsync(category => category.Name == name && category.Id != excludedCategoryId);
 
-    public Task<bool> SlugExistsAsync(string slug, Guid? excludedCategoryId, CancellationToken cancellationToken) =>
+    public Task<bool> SlugExistsAsync(string slug, Guid? excludedCategoryId) =>
         _dbContext.Categories.IgnoreQueryFilters()
-            .AnyAsync(category => category.Slug == slug && category.Id != excludedCategoryId, cancellationToken);
+            .AnyAsync(category => category.Slug == slug && category.Id != excludedCategoryId);
 
-    public Task<int> CountAsync(CancellationToken cancellationToken) =>
-        _dbContext.Categories.CountAsync(cancellationToken);
+    public Task<int> CountAsync() =>
+        _dbContext.Categories.CountAsync();
 
-    public async Task<PagedResult<CategoryItem>> GetListAsync(GetListCategoryCriteria criteria, CancellationToken cancellationToken)
+    public async Task<PagedResult<CategoryItem>> GetListAsync(GetListCategoryCriteria criteria)
     {
         var query = _dbContext.Categories.AsNoTracking();
 
@@ -69,22 +69,22 @@ public class CategoryRepository : ICategoryRepository
             query = query.Where(category => category.Name.Contains(keyword));
         }
 
-        var totalCount = await query.CountAsync(cancellationToken);
+        var totalCount = await query.CountAsync();
         var items = await SelectItems(query
                 .OrderBy(category => category.DisplayOrder)
                 .ThenBy(category => category.Name)
                 .Skip((criteria.Page - 1) * criteria.RowsPerPage)
                 .Take(criteria.RowsPerPage))
-            .ToListAsync(cancellationToken);
+            .ToListAsync();
 
         return new PagedResult<CategoryItem>(items, totalCount, criteria.Page, criteria.RowsPerPage);
     }
 
-    public Task<List<CategoryItem>> GetAllAsync(CancellationToken cancellationToken) =>
+    public Task<List<CategoryItem>> GetAllAsync() =>
         SelectItems(_dbContext.Categories.AsNoTracking()
                 .OrderBy(category => category.DisplayOrder)
                 .ThenBy(category => category.Name))
-            .ToListAsync(cancellationToken);
+            .ToListAsync();
 
     private IQueryable<CategoryItem> SelectItems(IQueryable<Category> categories) =>
         categories.Select(category => new CategoryItem

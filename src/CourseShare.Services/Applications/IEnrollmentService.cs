@@ -5,7 +5,6 @@ namespace CourseShare.Services.Applications;
 
 public interface IEnrollmentService
 {
-    Task<IResultData<EnrollmentResult>> CreateAsync(CreateEnrollment model, Guid userId, bool isStudent,
-        CancellationToken cancellationToken);
-    Task<IResultData<EnrollmentResult>> DeleteAsync(DeleteEnrollment model, Guid userId, CancellationToken cancellationToken);
+    Task<IResultData<EnrollmentResult>> CreateAsync(CreateEnrollment model, Guid userId, bool isStudent);
+    Task<IResultData<EnrollmentResult>> DeleteAsync(DeleteEnrollment model, Guid userId);
 }

@@ -4,6 +4,6 @@ namespace CourseShare.Services.Applications;
 
 public interface IDashboardService
 {
-    Task<AdminDashboardSummary> GetAdminSummaryAsync(CancellationToken cancellationToken);
-    Task<InstructorDashboardSummary> GetInstructorSummaryAsync(Guid instructorId, CancellationToken cancellationToken);
+    Task<AdminDashboardSummary> GetAdminSummaryAsync();
+    Task<InstructorDashboardSummary> GetInstructorSummaryAsync(Guid instructorId);
 }

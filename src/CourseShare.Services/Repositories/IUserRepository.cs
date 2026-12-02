@@ -18,9 +18,9 @@ public interface IUserRepository
     Task<IdentityResult> ChangeRoleAsync(ApplicationUser user, string role);
     Task<IdentityResult> LockAsync(ApplicationUser user);
     Task<IdentityResult> UnlockAsync(ApplicationUser user);
-    Task<PagedResult<UserItem>> GetListAsync(GetListUserCriteria criteria, CancellationToken cancellationToken);
-    Task<List<UserItem>> GetListByRolesAsync(IReadOnlyCollection<string> roles, CancellationToken cancellationToken);
-    Task<UserItem?> GetInRolesAsync(Guid userId, IReadOnlyCollection<string> roles, CancellationToken cancellationToken);
-    Task<int> CountAsync(CancellationToken cancellationToken);
-    Task<int> CountByRoleAsync(string role, CancellationToken cancellationToken);
+    Task<PagedResult<UserItem>> GetListAsync(GetListUserCriteria criteria);
+    Task<List<UserItem>> GetListByRolesAsync(IReadOnlyCollection<string> roles);
+    Task<UserItem?> GetInRolesAsync(Guid userId, IReadOnlyCollection<string> roles);
+    Task<int> CountAsync();
+    Task<int> CountByRoleAsync(string role);
 }

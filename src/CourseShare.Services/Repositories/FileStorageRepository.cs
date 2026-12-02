@@ -14,7 +14,7 @@ public class FileStorageRepository : IFileStorageRepository
         _options = options.Value;
     }
 
-    public async Task<string> SaveAsync(Stream content, string relativeDirectory, string extension, CancellationToken cancellationToken)
+    public async Task<string> SaveAsync(Stream content, string relativeDirectory, string extension)
     {
         var relativePath = $"{relativeDirectory}/{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
         var physicalPath = ToPhysicalPath(relativePath);
@@ -22,7 +22,7 @@ public class FileStorageRepository : IFileStorageRepository
 
         await using var fileStream = new FileStream(physicalPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
             CopyBufferSize, useAsync: true);
-        await content.CopyToAsync(fileStream, cancellationToken);
+        await content.CopyToAsync(fileStream);
 
         return relativePath;
     }

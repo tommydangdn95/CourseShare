@@ -37,7 +37,7 @@ public class UserService : IUserService
         };
     }
 
-    public async Task<IResultData<UserList>> GetListAsync(GetListUser query, Guid currentUserId, CancellationToken cancellationToken)
+    public async Task<IResultData<UserList>> GetListAsync(GetListUser query, Guid currentUserId)
     {
         var criteria = new GetListUserCriteria
         {
@@ -48,7 +48,7 @@ public class UserService : IUserService
             RowsPerPage = GetListUser.DefaultRowsPerPage
         };
 
-        var pagedUsers = await _userRepository.GetListAsync(criteria, cancellationToken);
+        var pagedUsers = await _userRepository.GetListAsync(criteria);
         return ResultData<UserList>.SuccessData(new UserList
         {
             Items = pagedUsers.Items.Select(user => ToViewItem(user, currentUserId)).ToList(),
@@ -56,10 +56,8 @@ public class UserService : IUserService
         });
     }
 
-    public async Task<IResultData<Guid>> CreateAsync(CreateUser model, Guid currentUserId, CancellationToken cancellationToken)
+    public async Task<IResultData<Guid>> CreateAsync(CreateUser model, Guid currentUserId)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
         if (!RoleConst.Assignable.Contains(model.Role))
         {
             return ResultData<Guid>.From(Result.InvalidField(nameof(CreateUser.Role), "Vai trò không hợp lệ."));
@@ -86,10 +84,8 @@ public class UserService : IUserService
         return ResultData<Guid>.SuccessData("Đã thêm người dùng.", user.Id);
     }
 
-    public async Task<IResult> ChangeRoleAsync(ChangeUserRole model, Guid currentUserId, CancellationToken cancellationToken)
+    public async Task<IResult> ChangeRoleAsync(ChangeUserRole model, Guid currentUserId)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
         if (!RoleConst.Assignable.Contains(model.Role))
         {
             return Result.Failed("Chỉ đổi được giữa vai trò Học viên và Giảng viên.");
@@ -106,10 +102,8 @@ public class UserService : IUserService
         return ToResult(changeResult, $"Đã đổi vai trò thành {AccountService.RoleLabelOf(model.Role)}.");
     }
 
-    public async Task<IResult> LockAsync(LockUser model, Guid currentUserId, CancellationToken cancellationToken)
+    public async Task<IResult> LockAsync(LockUser model, Guid currentUserId)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
         var userResult = await FindChangeableUserAsync(model.UserId, currentUserId,
             "Không thể khóa chính mình.", "Không thể khóa tài khoản Admin.");
         if (!userResult.IsSuccess)
@@ -121,10 +115,8 @@ public class UserService : IUserService
         return ToResult(lockResult, "Đã khóa tài khoản.");
     }
 
-    public async Task<IResult> UnlockAsync(UnlockUser model, Guid currentUserId, CancellationToken cancellationToken)
+    public async Task<IResult> UnlockAsync(UnlockUser model, Guid currentUserId)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-
         var userResult = await FindChangeableUserAsync(model.UserId, currentUserId,
             "Không thể mở khóa chính mình.", "Không thể thay đổi tài khoản Admin.");
         if (!userResult.IsSuccess)

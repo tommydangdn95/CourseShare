@@ -24,21 +24,20 @@ public class EnrollmentService : IEnrollmentService
         _catalogCache = catalogCache;
     }
 
-    public async Task<IResultData<EnrollmentResult>> CreateAsync(CreateEnrollment model, Guid userId, bool isStudent,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<EnrollmentResult>> CreateAsync(CreateEnrollment model, Guid userId, bool isStudent)
     {
         if (!isStudent)
         {
             return ResultData<EnrollmentResult>.From(Result.Forbidden("Chỉ tài khoản học viên mới đăng ký được khóa học."));
         }
 
-        var course = await _courseRepository.GetByIdAsync(model.CourseId, cancellationToken);
+        var course = await _courseRepository.GetByIdAsync(model.CourseId);
         if (course is null || course.Status != CourseStatus.Published)
         {
             return ResultData<EnrollmentResult>.From(Result.NotFound("Khóa học không tồn tại hoặc chưa được công khai."));
         }
 
-        var enrollment = await _enrollmentRepository.GetIncludingDeletedAsync(userId, course.Id, cancellationToken);
+        var enrollment = await _enrollmentRepository.GetIncludingDeletedAsync(userId, course.Id);
         if (enrollment is { IsDeleted: false })
         {
             return ResultData<EnrollmentResult>.SuccessData(AlreadyEnrolledMessage, ToResult(course));
@@ -51,7 +50,7 @@ public class EnrollmentService : IEnrollmentService
 
         try
         {
-            await _enrollmentRepository.EnrollAsync(enrollment, isNewEnrollment, course, cancellationToken);
+            await _enrollmentRepository.EnrollAsync(enrollment, isNewEnrollment, course);
         }
         catch (DbUpdateException)
         {
@@ -63,16 +62,15 @@ public class EnrollmentService : IEnrollmentService
         return ResultData<EnrollmentResult>.SuccessData("Đã đăng ký khóa học.", ToResult(course));
     }
 
-    public async Task<IResultData<EnrollmentResult>> DeleteAsync(DeleteEnrollment model, Guid userId,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<EnrollmentResult>> DeleteAsync(DeleteEnrollment model, Guid userId)
     {
-        var enrollment = await _enrollmentRepository.GetAsync(userId, model.CourseId, cancellationToken);
+        var enrollment = await _enrollmentRepository.GetAsync(userId, model.CourseId);
         if (enrollment is null)
         {
             return ResultData<EnrollmentResult>.From(Result.NotFound("Bạn chưa đăng ký khóa học này."));
         }
 
-        var course = await _courseRepository.GetByIdAsync(model.CourseId, cancellationToken);
+        var course = await _courseRepository.GetByIdAsync(model.CourseId);
         if (course is null)
         {
             return ResultData<EnrollmentResult>.From(Result.NotFound("Không tìm thấy khóa học."));
@@ -81,7 +79,7 @@ public class EnrollmentService : IEnrollmentService
         enrollment.MarkDeleted(userId);
         course.EnrollmentCount = Math.Max(0, course.EnrollmentCount - 1);
 
-        if (!await _enrollmentRepository.CancelAsync(enrollment, course, userId, cancellationToken))
+        if (!await _enrollmentRepository.CancelAsync(enrollment, course, userId))
         {
             return ResultData<EnrollmentResult>.From(Result.Failed("Không hủy được đăng ký."));
         }

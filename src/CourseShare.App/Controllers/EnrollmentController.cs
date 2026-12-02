@@ -17,24 +17,24 @@ public sealed class EnrollmentController : BaseController
     }
 
     [HttpPost("create")]
-    public async Task<IActionResult> Create([FromBody] CreateEnrollment model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create([FromBody] CreateEnrollment model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _enrollmentService.CreateAsync(model, CurrentUserId, IsStudent, cancellationToken));
+        return ToApiResponse(await _enrollmentService.CreateAsync(model, CurrentUserId, IsStudent));
     }
 
     [HttpPost("delete")]
-    public async Task<IActionResult> Delete([FromBody] DeleteEnrollment model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([FromBody] DeleteEnrollment model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _enrollmentService.DeleteAsync(model, CurrentUserId, cancellationToken));
+        return ToApiResponse(await _enrollmentService.DeleteAsync(model, CurrentUserId));
     }
 }

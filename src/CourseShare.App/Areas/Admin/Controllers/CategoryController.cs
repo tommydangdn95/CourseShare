@@ -25,49 +25,49 @@ public sealed class CategoryController : BaseController
     public IActionResult Index() => View();
 
     [HttpGet("getlist")]
-    public async Task<IActionResult> GetList(GetListCategory query, CancellationToken cancellationToken) =>
-        PartialOrError(await _categoryService.GetListAsync(query, cancellationToken), "_ListCategory");
+    public async Task<IActionResult> GetList(GetListCategory query) =>
+        PartialOrError(await _categoryService.GetListAsync(query), "_ListCategory");
 
     [HttpGet("create")]
     public IActionResult Create() => PartialView(CategoryFormPartial, new CreateCategory());
 
     [HttpPost("create")]
-    public async Task<IActionResult> Create(CreateCategory model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(CreateCategory model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        var result = await _categoryService.CreateAsync(model, CurrentUserId, cancellationToken);
+        var result = await _categoryService.CreateAsync(model, CurrentUserId);
         return ToApiResponse(result, StatusCodes.Status201Created);
     }
 
     [HttpGet("edit/{id:guid}")]
-    public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken) =>
-        PartialOrError(await _categoryService.GetForEditAsync(id, cancellationToken), CategoryFormPartial);
+    public async Task<IActionResult> Edit(Guid id) =>
+        PartialOrError(await _categoryService.GetForEditAsync(id), CategoryFormPartial);
 
     [HttpPost("edit")]
-    public async Task<IActionResult> Edit(UpdateCategory model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Edit(UpdateCategory model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        var result = await _categoryService.UpdateAsync(model, CurrentUserId, cancellationToken);
+        var result = await _categoryService.UpdateAsync(model, CurrentUserId);
         return ToApiResponse(result);
     }
 
     [HttpPost("delete")]
-    public async Task<IActionResult> Delete([FromBody] DeleteCategory model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([FromBody] DeleteCategory model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        var result = await _categoryService.DeleteAsync(model, CurrentUserId, cancellationToken);
+        var result = await _categoryService.DeleteAsync(model, CurrentUserId);
         return ToApiResponse(result);
     }
 }

@@ -23,17 +23,17 @@ public class UploadService : IUploadService
     public int MaximumImageSizeInMegabytes => _options.MaximumImageSizeInMegabytes;
     public int MaximumVideoSizeInMegabytes => _options.MaximumVideoSizeInMegabytes;
 
-    public Task<IResultData<StoredFile>> SaveImageAsync(IFormFile file, string fieldName, CancellationToken cancellationToken)
+    public Task<IResultData<StoredFile>> SaveImageAsync(IFormFile file, string fieldName)
     {
         var rules = new UploadRules(FileKind.Images, _options.MaximumImageSizeInBytes, fieldName,
             "Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.",
             $"Ảnh vượt quá {_options.MaximumImageSizeInMegabytes}MB.",
             "File không phải ảnh JPG, PNG hoặc WebP hợp lệ.");
 
-        return SaveAsync(file, UploadConst.ImageDirectory, rules, cancellationToken);
+        return SaveAsync(file, UploadConst.ImageDirectory, rules);
     }
 
-    public Task<IResultData<StoredFile>> SaveVideoAsync(IFormFile file, string fieldName, CancellationToken cancellationToken)
+    public Task<IResultData<StoredFile>> SaveVideoAsync(IFormFile file, string fieldName)
     {
         var now = DateTime.UtcNow;
         var directory = $"{UploadConst.VideoDirectory}/{now:yyyy}/{now:MM}";
@@ -42,11 +42,10 @@ public class UploadService : IUploadService
             $"Video vượt quá {_options.MaximumVideoSizeInMegabytes}MB.",
             "File không phải video MP4 hoặc WebM hợp lệ.");
 
-        return SaveAsync(file, directory, rules, cancellationToken);
+        return SaveAsync(file, directory, rules);
     }
 
-    private async Task<IResultData<StoredFile>> SaveAsync(IFormFile file, string relativeDirectory, UploadRules rules,
-        CancellationToken cancellationToken)
+    private async Task<IResultData<StoredFile>> SaveAsync(IFormFile file, string relativeDirectory, UploadRules rules)
     {
         var fileKind = FileKind.FindByExtension(rules.AllowedKinds, file.FileName);
         if (fileKind is null)
@@ -65,21 +64,21 @@ public class UploadService : IUploadService
         }
 
         await using var content = file.OpenReadStream();
-        var header = await ReadHeaderAsync(content, cancellationToken);
+        var header = await ReadHeaderAsync(content);
         if (!fileKind.MatchesSignature(header))
         {
             return ResultData<StoredFile>.From(Result.InvalidField(rules.FieldName, rules.InvalidContentMessage));
         }
 
-        var relativePath = await _fileStorageRepository.SaveAsync(content, relativeDirectory, fileKind.Extension, cancellationToken);
+        var relativePath = await _fileStorageRepository.SaveAsync(content, relativeDirectory, fileKind.Extension);
         var storedFile = new StoredFile(relativePath, fileKind.ContentType, file.Length, Path.GetFileName(file.FileName));
         return ResultData<StoredFile>.SuccessData(storedFile);
     }
 
-    private static async Task<byte[]> ReadHeaderAsync(Stream content, CancellationToken cancellationToken)
+    private static async Task<byte[]> ReadHeaderAsync(Stream content)
     {
         var header = new byte[FileSignatures.HeaderLength];
-        var bytesRead = await content.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken);
+        var bytesRead = await content.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false);
         content.Position = 0;
         return header[..bytesRead];
     }

@@ -23,51 +23,51 @@ public sealed class UserController : BaseController
     public IActionResult Index() => View(_userService.GetListFilter());
 
     [HttpGet("getlist")]
-    public async Task<IActionResult> GetList(GetListUser query, CancellationToken cancellationToken) =>
-        PartialOrError(await _userService.GetListAsync(query, CurrentUserId, cancellationToken), "_ListUser");
+    public async Task<IActionResult> GetList(GetListUser query) =>
+        PartialOrError(await _userService.GetListAsync(query, CurrentUserId), "_ListUser");
 
     [HttpPost("create")]
-    public async Task<IActionResult> Create(CreateUser model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(CreateUser model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        var result = await _userService.CreateAsync(model, CurrentUserId, cancellationToken);
+        var result = await _userService.CreateAsync(model, CurrentUserId);
         return ToApiResponse(result, StatusCodes.Status201Created);
     }
 
     [HttpPost("changerole")]
-    public async Task<IActionResult> ChangeRole([FromBody] ChangeUserRole model, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangeRole([FromBody] ChangeUserRole model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _userService.ChangeRoleAsync(model, CurrentUserId, cancellationToken));
+        return ToApiResponse(await _userService.ChangeRoleAsync(model, CurrentUserId));
     }
 
     [HttpPost("lock")]
-    public async Task<IActionResult> Lock([FromBody] LockUser model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Lock([FromBody] LockUser model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _userService.LockAsync(model, CurrentUserId, cancellationToken));
+        return ToApiResponse(await _userService.LockAsync(model, CurrentUserId));
     }
 
     [HttpPost("unlock")]
-    public async Task<IActionResult> Unlock([FromBody] UnlockUser model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Unlock([FromBody] UnlockUser model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _userService.UnlockAsync(model, CurrentUserId, cancellationToken));
+        return ToApiResponse(await _userService.UnlockAsync(model, CurrentUserId));
     }
 }

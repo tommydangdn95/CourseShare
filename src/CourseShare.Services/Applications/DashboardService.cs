@@ -23,26 +23,26 @@ public class DashboardService : IDashboardService
         _categoryRepository = categoryRepository;
     }
 
-    public async Task<AdminDashboardSummary> GetAdminSummaryAsync(CancellationToken cancellationToken) =>
+    public async Task<AdminDashboardSummary> GetAdminSummaryAsync() =>
         new()
         {
-            UserCount = await _userRepository.CountAsync(cancellationToken),
-            StudentCount = await _userRepository.CountByRoleAsync(RoleConst.Student, cancellationToken),
-            InstructorCount = await _userRepository.CountByRoleAsync(RoleConst.Instructor, cancellationToken),
-            CourseCount = await _courseRepository.CountAsync(null, null, cancellationToken),
-            PublishedCourseCount = await _courseRepository.CountAsync(null, CourseStatus.Published, cancellationToken),
-            LessonCount = await _lessonRepository.CountAsync(null, cancellationToken),
-            EnrollmentCount = await _enrollmentRepository.CountAsync(cancellationToken),
-            CategoryCount = await _categoryRepository.CountAsync(cancellationToken)
+            UserCount = await _userRepository.CountAsync(),
+            StudentCount = await _userRepository.CountByRoleAsync(RoleConst.Student),
+            InstructorCount = await _userRepository.CountByRoleAsync(RoleConst.Instructor),
+            CourseCount = await _courseRepository.CountAsync(null, null),
+            PublishedCourseCount = await _courseRepository.CountAsync(null, CourseStatus.Published),
+            LessonCount = await _lessonRepository.CountAsync(null),
+            EnrollmentCount = await _enrollmentRepository.CountAsync(),
+            CategoryCount = await _categoryRepository.CountAsync()
         };
 
-    public async Task<InstructorDashboardSummary> GetInstructorSummaryAsync(Guid instructorId, CancellationToken cancellationToken) =>
+    public async Task<InstructorDashboardSummary> GetInstructorSummaryAsync(Guid instructorId) =>
         new()
         {
-            CourseCount = await _courseRepository.CountAsync(instructorId, null, cancellationToken),
-            PublishedCourseCount = await _courseRepository.CountAsync(instructorId, CourseStatus.Published, cancellationToken),
-            DraftCourseCount = await _courseRepository.CountAsync(instructorId, CourseStatus.Draft, cancellationToken),
-            LessonCount = await _lessonRepository.CountAsync(instructorId, cancellationToken),
-            EnrollmentCount = await _courseRepository.SumEnrollmentsAsync(instructorId, cancellationToken)
+            CourseCount = await _courseRepository.CountAsync(instructorId, null),
+            PublishedCourseCount = await _courseRepository.CountAsync(instructorId, CourseStatus.Published),
+            DraftCourseCount = await _courseRepository.CountAsync(instructorId, CourseStatus.Draft),
+            LessonCount = await _lessonRepository.CountAsync(instructorId),
+            EnrollmentCount = await _courseRepository.SumEnrollmentsAsync(instructorId)
         };
 }

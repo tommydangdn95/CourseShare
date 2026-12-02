@@ -15,7 +15,7 @@ public class EnrollmentRepository : IEnrollmentRepository
         _dbContext = dbContext;
     }
 
-    public async Task<bool> EnrollAsync(Enrollment enrollment, bool isNewEnrollment, Course course, CancellationToken cancellationToken)
+    public async Task<bool> EnrollAsync(Enrollment enrollment, bool isNewEnrollment, Course course)
     {
         if (isNewEnrollment)
         {
@@ -27,13 +27,13 @@ public class EnrollmentRepository : IEnrollmentRepository
         }
 
         _dbContext.Courses.Update(course);
-        return await _dbContext.SaveChangesAsync(cancellationToken) > 0;
+        return await _dbContext.SaveChangesAsync() > 0;
     }
 
-    public async Task<bool> CancelAsync(Enrollment enrollment, Course course, Guid userId, CancellationToken cancellationToken)
+    public async Task<bool> CancelAsync(Enrollment enrollment, Course course, Guid userId)
     {
         var now = DateTime.UtcNow;
-        await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await _dbContext.Database.BeginTransactionAsync();
 
         await _dbContext.LessonProgresses
             .Where(progress => progress.UserId == enrollment.UserId && progress.CourseId == enrollment.CourseId)
@@ -42,51 +42,51 @@ public class EnrollmentRepository : IEnrollmentRepository
                 .SetProperty(progress => progress.DeletedDate, now)
                 .SetProperty(progress => progress.DeletedBy, userId)
                 .SetProperty(progress => progress.UpdatedDate, now)
-                .SetProperty(progress => progress.UpdatedBy, userId), cancellationToken);
+                .SetProperty(progress => progress.UpdatedBy, userId));
 
         _dbContext.Enrollments.Update(enrollment);
         _dbContext.Courses.Update(course);
-        var affectedRows = await _dbContext.SaveChangesAsync(cancellationToken);
+        var affectedRows = await _dbContext.SaveChangesAsync();
 
-        await transaction.CommitAsync(cancellationToken);
+        await transaction.CommitAsync();
         return affectedRows > 0;
     }
 
-    public async Task<bool> UpdateAsync(Enrollment enrollment, CancellationToken cancellationToken)
+    public async Task<bool> UpdateAsync(Enrollment enrollment)
     {
         _dbContext.Enrollments.Update(enrollment);
-        return await _dbContext.SaveChangesAsync(cancellationToken) > 0;
+        return await _dbContext.SaveChangesAsync() > 0;
     }
 
-    public Task<Enrollment?> GetAsync(Guid userId, Guid courseId, CancellationToken cancellationToken) =>
+    public Task<Enrollment?> GetAsync(Guid userId, Guid courseId) =>
         _dbContext.Enrollments
-            .FirstOrDefaultAsync(enrollment => enrollment.UserId == userId && enrollment.CourseId == courseId, cancellationToken);
+            .FirstOrDefaultAsync(enrollment => enrollment.UserId == userId && enrollment.CourseId == courseId);
 
-    public Task<Enrollment?> GetIncludingDeletedAsync(Guid userId, Guid courseId, CancellationToken cancellationToken) =>
+    public Task<Enrollment?> GetIncludingDeletedAsync(Guid userId, Guid courseId) =>
         _dbContext.Enrollments.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(enrollment => enrollment.UserId == userId && enrollment.CourseId == courseId, cancellationToken);
+            .FirstOrDefaultAsync(enrollment => enrollment.UserId == userId && enrollment.CourseId == courseId);
 
-    public Task<bool> ExistsAsync(Guid userId, Guid courseId, CancellationToken cancellationToken) =>
+    public Task<bool> ExistsAsync(Guid userId, Guid courseId) =>
         _dbContext.Enrollments
-            .AnyAsync(enrollment => enrollment.UserId == userId && enrollment.CourseId == courseId, cancellationToken);
+            .AnyAsync(enrollment => enrollment.UserId == userId && enrollment.CourseId == courseId);
 
-    public Task<int> CountAsync(CancellationToken cancellationToken) =>
+    public Task<int> CountAsync() =>
         (from enrollment in _dbContext.Enrollments.AsNoTracking()
          join course in _dbContext.Courses on enrollment.CourseId equals course.Id
          select enrollment.Id)
-        .CountAsync(cancellationToken);
+        .CountAsync();
 
-    public async Task<EnrollmentCountItem> CountByStatusAsync(Guid userId, CancellationToken cancellationToken)
+    public async Task<EnrollmentCountItem> CountByStatusAsync(Guid userId)
     {
         var enrollments = PublishedEnrollmentsOf(userId);
         return new EnrollmentCountItem
         {
-            LearningCount = await enrollments.CountAsync(enrollment => enrollment.CompletedDate == null, cancellationToken),
-            CompletedCount = await enrollments.CountAsync(enrollment => enrollment.CompletedDate != null, cancellationToken)
+            LearningCount = await enrollments.CountAsync(enrollment => enrollment.CompletedDate == null),
+            CompletedCount = await enrollments.CountAsync(enrollment => enrollment.CompletedDate != null)
         };
     }
 
-    public Task<List<EnrollmentItem>> GetListAsync(GetListEnrollmentCriteria criteria, CancellationToken cancellationToken)
+    public Task<List<EnrollmentItem>> GetListAsync(GetListEnrollmentCriteria criteria)
     {
         var isCompleted = criteria.Status == LearningStatus.Completed;
         var query =
@@ -111,7 +111,7 @@ public class EnrollmentRepository : IEnrollmentRepository
                 CompletedDate = enrollment.CompletedDate
             };
 
-        return query.ToListAsync(cancellationToken);
+        return query.ToListAsync();
     }
 
     private IQueryable<Enrollment> PublishedEnrollmentsOf(Guid userId) =>

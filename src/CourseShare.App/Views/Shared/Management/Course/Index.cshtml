@@ -27,6 +27,9 @@
             <select id="courseInstructor" name="InstructorId" class="form-select" asp-items="Model.InstructorOptions"></select>
         </div>
     }
+    <div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search" aria-hidden="true"></i> Tìm</button>
+    </div>
 </form>
 
 <div id="listCourse" data-base-url="@basePath/course" aria-live="polite"></div>

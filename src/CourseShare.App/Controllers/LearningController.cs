@@ -20,36 +20,36 @@ public sealed class LearningController : BaseController
     public IActionResult Index() => View();
 
     [HttpGet("getlist")]
-    public async Task<IActionResult> GetList(GetListLearning query, CancellationToken cancellationToken) =>
-        PartialOrError(await _learningService.GetListAsync(query, CurrentUserId, cancellationToken), "_ListLearning");
+    public async Task<IActionResult> GetList(GetListLearning query) =>
+        PartialOrError(await _learningService.GetListAsync(query, CurrentUserId), "_ListLearning");
 
     [HttpGet("learn/{slug}/{lessonId:guid?}")]
-    public async Task<IActionResult> Learn(string slug, CancellationToken cancellationToken) =>
-        ViewOrError(await _learningService.GetCourseAsync(slug, CurrentUserId, IsAdmin, cancellationToken));
+    public async Task<IActionResult> Learn(string slug) =>
+        ViewOrError(await _learningService.GetCourseAsync(slug, CurrentUserId, IsAdmin));
 
     [HttpGet("getlesson")]
-    public async Task<IActionResult> GetLesson(GetLearningLesson query, CancellationToken cancellationToken) =>
-        PartialOrError(await _learningService.GetLessonAsync(query, CurrentUserId, IsAdmin, cancellationToken), "_Lesson");
+    public async Task<IActionResult> GetLesson(GetLearningLesson query) =>
+        PartialOrError(await _learningService.GetLessonAsync(query, CurrentUserId, IsAdmin), "_Lesson");
 
     [HttpPost("complete")]
-    public async Task<IActionResult> Complete([FromBody] UpdateLessonProgress model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Complete([FromBody] UpdateLessonProgress model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _learningService.CompleteAsync(model, CurrentUserId, cancellationToken));
+        return ToApiResponse(await _learningService.CompleteAsync(model, CurrentUserId));
     }
 
     [HttpPost("uncomplete")]
-    public async Task<IActionResult> Uncomplete([FromBody] UpdateLessonProgress model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Uncomplete([FromBody] UpdateLessonProgress model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _learningService.UncompleteAsync(model, CurrentUserId, cancellationToken));
+        return ToApiResponse(await _learningService.UncompleteAsync(model, CurrentUserId));
     }
 }

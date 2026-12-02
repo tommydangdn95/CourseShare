@@ -5,8 +5,7 @@ let currentCategoryPage = 1;
 $(function () {
     getListCategory();
 
-    $('#categoryFilter').on('submit', (submitEvent) => submitEvent.preventDefault());
-    $('#categoryKeyword').on('input', debounce(() => getListCategory(1), SEARCH_DEBOUNCE_MILLISECONDS));
+    $('#categoryFilter').on('submit', onSearchCategory);
 
     $('#listCategory').on('click', '[data-page]', function () {
         getListCategory(Number($(this).data('page')));
@@ -18,9 +17,16 @@ $(function () {
         onDeleteCategory($(this).data('categoryId'), $(this).data('categoryName'));
     });
 
-    $('.js-create-category').on('click', () => onShowCategoryForm(CATEGORY_BASE_URL + '/create'));
+    $('.js-create-category').on('click', function () {
+        onShowCategoryForm(CATEGORY_BASE_URL + '/create');
+    });
     $('#categoryModal').on('submit', '#categoryForm', onSubmitCategoryForm);
 });
+
+function onSearchCategory(submitEvent) {
+    submitEvent.preventDefault();
+    getListCategory(1);
+}
 
 async function getListCategory(page = 1) {
     currentCategoryPage = page;

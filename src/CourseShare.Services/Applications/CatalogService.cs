@@ -41,11 +41,11 @@ public class CatalogService : ICatalogService
         _catalogCache = catalogCache;
     }
 
-    public async Task<HomePage> GetHomeAsync(IReadOnlyList<Guid> recentlyViewedCourseIds, CancellationToken cancellationToken)
+    public async Task<HomePage> GetHomeAsync(IReadOnlyList<Guid> recentlyViewedCourseIds)
     {
-        var sections = await _catalogCache.GetOrCreateAsync(CacheEntry.Home(), () => LoadHomeSectionsAsync(cancellationToken));
-        var categories = await _categoryService.GetAllAsync(cancellationToken);
-        var recentlyViewedCourses = await LoadRecentlyViewedAsync(recentlyViewedCourseIds, cancellationToken);
+        var sections = await _catalogCache.GetOrCreateAsync(CacheEntry.Home(), () => LoadHomeSectionsAsync());
+        var categories = await _categoryService.GetAllAsync();
+        var recentlyViewedCourses = await LoadRecentlyViewedAsync(recentlyViewedCourseIds);
 
         return new HomePage
         {
@@ -57,9 +57,9 @@ public class CatalogService : ICatalogService
         };
     }
 
-    public async Task<CatalogFilter> GetFilterAsync(CancellationToken cancellationToken)
+    public async Task<CatalogFilter> GetFilterAsync()
     {
-        var categoryOptions = await _categoryService.GetSelectListAsync(null, cancellationToken);
+        var categoryOptions = await _categoryService.GetSelectListAsync(null);
         categoryOptions.Insert(0, new SelectListItem("Tất cả danh mục", string.Empty));
 
         var levelOptions = EnumHelper.ToSelectList<CourseLevel>();
@@ -77,7 +77,7 @@ public class CatalogService : ICatalogService
         };
     }
 
-    public Task<IResultData<CourseCardList>> GetListAsync(GetListCatalogCourse query, CancellationToken cancellationToken)
+    public Task<IResultData<CourseCardList>> GetListAsync(GetListCatalogCourse query)
     {
         var criteria = new GetListCourseCriteria
         {
@@ -92,18 +92,17 @@ public class CatalogService : ICatalogService
 
         if (criteria.Page > CacheDurations.CoursesListHighestCachedPage)
         {
-            return LoadCourseCardsAsync(criteria, cancellationToken);
+            return LoadCourseCardsAsync(criteria);
         }
 
         return _catalogCache.GetOrCreateAsync(CacheEntry.CourseList(HashCriteria(criteria)),
-            () => LoadCourseCardsAsync(criteria, cancellationToken));
+            () => LoadCourseCardsAsync(criteria));
     }
 
-    public async Task<IResultData<CourseDetailPage>> GetDetailAsync(string slug, Guid? userId, bool isAdmin, bool isStudent,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<CourseDetailPage>> GetDetailAsync(string slug, Guid? userId, bool isAdmin, bool isStudent)
     {
         var detail = await _catalogCache.GetOrCreateAsync(CacheEntry.CourseDetail(slug),
-            () => LoadCourseDetailAsync(slug, cancellationToken));
+            () => LoadCourseDetailAsync(slug));
 
         var canManage = detail is not null && (isAdmin || detail.InstructorId == userId);
         if (detail is null || (detail.Status != CourseStatus.Published && !canManage))
@@ -112,7 +111,7 @@ public class CatalogService : ICatalogService
         }
 
         var enrollment = userId.HasValue
-            ? await _enrollmentRepository.GetAsync(userId.Value, detail.CourseId, cancellationToken)
+            ? await _enrollmentRepository.GetAsync(userId.Value, detail.CourseId)
             : null;
 
         return ResultData<CourseDetailPage>.SuccessData(new CourseDetailPage
@@ -130,9 +129,9 @@ public class CatalogService : ICatalogService
         });
     }
 
-    public async Task<IResultData<InstructorDetail>> GetInstructorAsync(Guid instructorId, CancellationToken cancellationToken)
+    public async Task<IResultData<InstructorDetail>> GetInstructorAsync(Guid instructorId)
     {
-        var instructor = await _userRepository.GetInRolesAsync(instructorId, RoleConst.CourseOwners, cancellationToken);
+        var instructor = await _userRepository.GetInRolesAsync(instructorId, RoleConst.CourseOwners);
         if (instructor is null)
         {
             return ResultData<InstructorDetail>.From(Result.NotFound("Không tìm thấy giảng viên."));
@@ -144,7 +143,7 @@ public class CatalogService : ICatalogService
             Status = CourseStatus.Published,
             RowsPerPage = InstructorCourseLimit
         };
-        var courses = await _courseRepository.GetListAsync(criteria, cancellationToken);
+        var courses = await _courseRepository.GetListAsync(criteria);
 
         return ResultData<InstructorDetail>.SuccessData(new InstructorDetail
         {
@@ -156,43 +155,41 @@ public class CatalogService : ICatalogService
         });
     }
 
-    private async Task<HomeSections> LoadHomeSectionsAsync(CancellationToken cancellationToken)
+    private async Task<HomeSections> LoadHomeSectionsAsync()
     {
-        var newestCourses = await LoadSectionAsync(CourseSortOrder.Newest, cancellationToken);
-        var popularCourses = await LoadSectionAsync(CourseSortOrder.MostPopular, cancellationToken);
+        var newestCourses = await LoadSectionAsync(CourseSortOrder.Newest);
+        var popularCourses = await LoadSectionAsync(CourseSortOrder.MostPopular);
 
         return new HomeSections(newestCourses.TotalCount,
             newestCourses.Items.Select(ToCardItem).ToList(),
             popularCourses.Items.Select(ToCardItem).ToList());
     }
 
-    private Task<PagedResult<CourseItem>> LoadSectionAsync(CourseSortOrder sortOrder, CancellationToken cancellationToken) =>
+    private Task<PagedResult<CourseItem>> LoadSectionAsync(CourseSortOrder sortOrder) =>
         _courseRepository.GetListAsync(new GetListCourseCriteria
         {
             Status = CourseStatus.Published,
             SortOrder = sortOrder,
             RowsPerPage = HomeSectionSize
-        }, cancellationToken);
+        });
 
-    private async Task<List<CourseCardViewItem>> LoadRecentlyViewedAsync(IReadOnlyList<Guid> courseIds,
-        CancellationToken cancellationToken)
+    private async Task<List<CourseCardViewItem>> LoadRecentlyViewedAsync(IReadOnlyList<Guid> courseIds)
     {
         if (courseIds.Count == 0)
         {
             return new List<CourseCardViewItem>();
         }
 
-        var courses = await _courseRepository.GetPublishedByIdsAsync(courseIds.ToList(), cancellationToken);
+        var courses = await _courseRepository.GetPublishedByIdsAsync(courseIds.ToList());
         return courses
             .OrderBy(course => IndexOf(courseIds, course.CourseId))
             .Select(ToCardItem)
             .ToList();
     }
 
-    private async Task<IResultData<CourseCardList>> LoadCourseCardsAsync(GetListCourseCriteria criteria,
-        CancellationToken cancellationToken)
+    private async Task<IResultData<CourseCardList>> LoadCourseCardsAsync(GetListCourseCriteria criteria)
     {
-        var pagedCourses = await _courseRepository.GetListAsync(criteria, cancellationToken);
+        var pagedCourses = await _courseRepository.GetListAsync(criteria);
         return ResultData<CourseCardList>.SuccessData(new CourseCardList
         {
             Items = pagedCourses.Items.Select(ToCardItem).ToList(),
@@ -201,15 +198,15 @@ public class CatalogService : ICatalogService
         });
     }
 
-    private async Task<CourseDetail?> LoadCourseDetailAsync(string slug, CancellationToken cancellationToken)
+    private async Task<CourseDetail?> LoadCourseDetailAsync(string slug)
     {
-        var course = await _courseRepository.GetDetailBySlugAsync(slug, cancellationToken);
+        var course = await _courseRepository.GetDetailBySlugAsync(slug);
         if (course is null)
         {
             return null;
         }
 
-        var lessons = await _lessonRepository.GetListByCourseAsync(course.CourseId, cancellationToken);
+        var lessons = await _lessonRepository.GetListByCourseAsync(course.CourseId);
         return new CourseDetail
         {
             CourseId = course.CourseId,

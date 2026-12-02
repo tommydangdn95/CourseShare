@@ -16,19 +16,19 @@ public class CourseRepository : ICourseRepository
         _dbContext = dbContext;
     }
 
-    public async Task<bool> CreateAsync(Course course, CancellationToken cancellationToken)
+    public async Task<bool> CreateAsync(Course course)
     {
         _dbContext.Courses.Add(course);
-        return await _dbContext.SaveChangesAsync(cancellationToken) > 0;
+        return await _dbContext.SaveChangesAsync() > 0;
     }
 
-    public async Task<bool> UpdateAsync(Course course, CancellationToken cancellationToken)
+    public async Task<bool> UpdateAsync(Course course)
     {
         _dbContext.Courses.Update(course);
-        return await _dbContext.SaveChangesAsync(cancellationToken) > 0;
+        return await _dbContext.SaveChangesAsync() > 0;
     }
 
-    public async Task<bool> DeleteAsync(Guid courseId, Guid deletedBy, CancellationToken cancellationToken)
+    public async Task<bool> DeleteAsync(Guid courseId, Guid deletedBy)
     {
         var now = DateTime.UtcNow;
         var affectedRows = await _dbContext.Courses
@@ -38,24 +38,24 @@ public class CourseRepository : ICourseRepository
                 .SetProperty(course => course.DeletedDate, now)
                 .SetProperty(course => course.DeletedBy, deletedBy)
                 .SetProperty(course => course.UpdatedDate, now)
-                .SetProperty(course => course.UpdatedBy, deletedBy), cancellationToken);
+                .SetProperty(course => course.UpdatedBy, deletedBy));
 
         return affectedRows > 0;
     }
 
-    public Task<Course?> GetByIdAsync(Guid courseId, CancellationToken cancellationToken) =>
-        _dbContext.Courses.FirstOrDefaultAsync(course => course.Id == courseId, cancellationToken);
+    public Task<Course?> GetByIdAsync(Guid courseId) =>
+        _dbContext.Courses.FirstOrDefaultAsync(course => course.Id == courseId);
 
-    public Task<Course?> GetBySlugAsync(string slug, CancellationToken cancellationToken) =>
-        _dbContext.Courses.AsNoTracking().FirstOrDefaultAsync(course => course.Slug == slug, cancellationToken);
+    public Task<Course?> GetBySlugAsync(string slug) =>
+        _dbContext.Courses.AsNoTracking().FirstOrDefaultAsync(course => course.Slug == slug);
 
-    public Task<bool> SlugExistsAsync(string slug, CancellationToken cancellationToken) =>
-        _dbContext.Courses.IgnoreQueryFilters().AnyAsync(course => course.Slug == slug, cancellationToken);
+    public Task<bool> SlugExistsAsync(string slug) =>
+        _dbContext.Courses.IgnoreQueryFilters().AnyAsync(course => course.Slug == slug);
 
-    public Task<int> CountByCategoryAsync(Guid categoryId, CancellationToken cancellationToken) =>
-        _dbContext.Courses.CountAsync(course => course.CategoryId == categoryId, cancellationToken);
+    public Task<int> CountByCategoryAsync(Guid categoryId) =>
+        _dbContext.Courses.CountAsync(course => course.CategoryId == categoryId);
 
-    public Task<int> CountAsync(Guid? instructorId, CourseStatus? status, CancellationToken cancellationToken)
+    public Task<int> CountAsync(Guid? instructorId, CourseStatus? status)
     {
         var query = _dbContext.Courses.AsNoTracking();
 
@@ -69,33 +69,33 @@ public class CourseRepository : ICourseRepository
             query = query.Where(course => course.Status == status.Value);
         }
 
-        return query.CountAsync(cancellationToken);
+        return query.CountAsync();
     }
 
-    public Task<int> SumEnrollmentsAsync(Guid instructorId, CancellationToken cancellationToken) =>
+    public Task<int> SumEnrollmentsAsync(Guid instructorId) =>
         _dbContext.Courses.AsNoTracking()
             .Where(course => course.InstructorId == instructorId)
-            .SumAsync(course => course.EnrollmentCount, cancellationToken);
+            .SumAsync(course => course.EnrollmentCount);
 
-    public async Task<PagedResult<CourseItem>> GetListAsync(GetListCourseCriteria criteria, CancellationToken cancellationToken)
+    public async Task<PagedResult<CourseItem>> GetListAsync(GetListCourseCriteria criteria)
     {
         var query = FilterCourses(criteria);
 
-        var totalCount = await query.CountAsync(cancellationToken);
+        var totalCount = await query.CountAsync();
         var items = await SelectItems(Sort(query, criteria.SortOrder)
                 .Skip((criteria.Page - 1) * criteria.RowsPerPage)
                 .Take(criteria.RowsPerPage))
-            .ToListAsync(cancellationToken);
+            .ToListAsync();
 
         return new PagedResult<CourseItem>(items, totalCount, criteria.Page, criteria.RowsPerPage);
     }
 
-    public Task<List<CourseItem>> GetPublishedByIdsAsync(IReadOnlyCollection<Guid> courseIds, CancellationToken cancellationToken) =>
+    public Task<List<CourseItem>> GetPublishedByIdsAsync(IReadOnlyCollection<Guid> courseIds) =>
         SelectItems(_dbContext.Courses.AsNoTracking()
                 .Where(course => course.Status == CourseStatus.Published && courseIds.Contains(course.Id)))
-            .ToListAsync(cancellationToken);
+            .ToListAsync();
 
-    public Task<CourseDetailItem?> GetDetailBySlugAsync(string slug, CancellationToken cancellationToken) =>
+    public Task<CourseDetailItem?> GetDetailBySlugAsync(string slug) =>
         (from course in _dbContext.Courses.AsNoTracking()
          where course.Slug == slug
          join category in _dbContext.Categories on course.CategoryId equals category.Id
@@ -120,7 +120,7 @@ public class CourseRepository : ICourseRepository
              EnrollmentCount = course.EnrollmentCount,
              PublishedDate = course.PublishedDate
          })
-        .FirstOrDefaultAsync(cancellationToken);
+        .FirstOrDefaultAsync();
 
     private IQueryable<Course> FilterCourses(GetListCourseCriteria criteria)
     {

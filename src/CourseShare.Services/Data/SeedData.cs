@@ -40,14 +40,14 @@ public class SeedData
         _logger = logger;
     }
 
-    public async Task SeedAsync(CancellationToken cancellationToken = default)
+    public async Task SeedAsync()
     {
-        await _dbContext.Database.MigrateAsync(cancellationToken);
+        await _dbContext.Database.MigrateAsync();
         await SeedRolesAsync();
         await SeedUsersAsync();
-        await SeedCategoriesAsync(cancellationToken);
-        await SeedCoursesAsync(cancellationToken);
-        await SeedEnrollmentsAsync(cancellationToken);
+        await SeedCategoriesAsync();
+        await SeedCoursesAsync();
+        await SeedEnrollmentsAsync();
     }
 
     private async Task SeedRolesAsync()
@@ -108,13 +108,13 @@ public class SeedData
         return user;
     }
 
-    private async Task SeedCategoriesAsync(CancellationToken cancellationToken)
+    private async Task SeedCategoriesAsync()
     {
         for (var index = 0; index < SampleCatalog.Categories.Count; index++)
         {
             var sampleCategory = SampleCatalog.Categories[index];
             var slug = SlugGenerator.Generate(sampleCategory.Name, SlugGenerator.CategorySlugMaximumLength);
-            if (await _dbContext.Categories.IgnoreQueryFilters().AnyAsync(category => category.Slug == slug, cancellationToken))
+            if (await _dbContext.Categories.IgnoreQueryFilters().AnyAsync(category => category.Slug == slug))
             {
                 continue;
             }
@@ -130,13 +130,13 @@ public class SeedData
             _dbContext.Categories.Add(category);
         }
 
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _dbContext.SaveChangesAsync();
     }
 
-    private async Task SeedCoursesAsync(CancellationToken cancellationToken)
+    private async Task SeedCoursesAsync()
     {
         var categoryIdsByName = await _dbContext.Categories
-            .ToDictionaryAsync(category => category.Name, category => category.Id, cancellationToken);
+            .ToDictionaryAsync(category => category.Name, category => category.Id);
         var videoSizeInBytes = GetSampleVideoSize();
         var firstPublishedDate = DateTime.UtcNow.AddDays(-SampleCatalog.Courses.Count);
 
@@ -145,11 +145,11 @@ public class SeedData
             var sampleCourse = SampleCatalog.Courses[courseIndex];
             var slug = SlugGenerator.Generate(sampleCourse.Title, SlugGenerator.CourseSlugMaximumLength);
             var existingCourse = await _dbContext.Courses.IgnoreQueryFilters()
-                .FirstOrDefaultAsync(course => course.Slug == slug, cancellationToken);
+                .FirstOrDefaultAsync(course => course.Slug == slug);
 
             if (existingCourse is not null)
             {
-                await FillMissingThumbnailAsync(existingCourse, cancellationToken);
+                await FillMissingThumbnailAsync(existingCourse);
                 continue;
             }
 
@@ -160,7 +160,7 @@ public class SeedData
                 firstPublishedDate.AddDays(courseIndex));
             _dbContext.Courses.Add(course);
             _dbContext.Lessons.AddRange(CreateLessons(sampleCourse, course.Id, videoSizeInBytes));
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            await _dbContext.SaveChangesAsync();
         }
     }
 
@@ -205,7 +205,7 @@ public class SeedData
             return lesson;
         });
 
-    private async Task FillMissingThumbnailAsync(Course course, CancellationToken cancellationToken)
+    private async Task FillMissingThumbnailAsync(Course course)
     {
         if (course.ThumbnailPath is not null)
         {
@@ -215,39 +215,38 @@ public class SeedData
         course.ThumbnailPath = EnsureThumbnail(course.Slug);
         if (course.ThumbnailPath is not null)
         {
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            await _dbContext.SaveChangesAsync();
         }
     }
 
-    private async Task SeedEnrollmentsAsync(CancellationToken cancellationToken)
+    private async Task SeedEnrollmentsAsync()
     {
         foreach (var sampleEnrollment in SampleCatalog.Enrollments)
         {
             var student = await _userManager.FindByEmailAsync(sampleEnrollment.StudentEmail);
             var slug = SlugGenerator.Generate(sampleEnrollment.CourseTitle, SlugGenerator.CourseSlugMaximumLength);
-            var course = await _dbContext.Courses.FirstOrDefaultAsync(existing => existing.Slug == slug, cancellationToken);
+            var course = await _dbContext.Courses.FirstOrDefaultAsync(existing => existing.Slug == slug);
             if (student is null || course is null)
             {
                 continue;
             }
 
             var alreadyEnrolled = await _dbContext.Enrollments.IgnoreQueryFilters()
-                .AnyAsync(enrollment => enrollment.UserId == student.Id && enrollment.CourseId == course.Id, cancellationToken);
+                .AnyAsync(enrollment => enrollment.UserId == student.Id && enrollment.CourseId == course.Id);
             if (!alreadyEnrolled)
             {
-                await EnrollWithProgressAsync(student.Id, course, sampleEnrollment.CompletedLessonCount, cancellationToken);
+                await EnrollWithProgressAsync(student.Id, course, sampleEnrollment.CompletedLessonCount);
             }
         }
     }
 
-    private async Task EnrollWithProgressAsync(Guid studentId, Course course, int completedLessonCount,
-        CancellationToken cancellationToken)
+    private async Task EnrollWithProgressAsync(Guid studentId, Course course, int completedLessonCount)
     {
         var lessonIds = await _dbContext.Lessons
             .Where(lesson => lesson.CourseId == course.Id)
             .OrderBy(lesson => lesson.OrderIndex)
             .Select(lesson => lesson.Id)
-            .ToListAsync(cancellationToken);
+            .ToListAsync();
 
         var completedLessonIds = lessonIds.Take(completedLessonCount).ToList();
         var now = DateTime.UtcNow;
@@ -272,7 +271,7 @@ public class SeedData
         }
 
         course.EnrollmentCount += 1;
-        await _dbContext.SaveChangesAsync(cancellationToken);
+        await _dbContext.SaveChangesAsync();
     }
 
     private long GetSampleVideoSize()

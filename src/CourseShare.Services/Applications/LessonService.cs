@@ -30,17 +30,16 @@ public class LessonService : ILessonService
         _catalogCache = catalogCache;
     }
 
-    public async Task<IResultData<LessonList>> GetListAsync(Guid courseId, Guid userId, bool isAdmin,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<LessonList>> GetListAsync(Guid courseId, Guid userId, bool isAdmin)
     {
-        var courseResult = await FindManageableCourseAsync(courseId, userId, isAdmin, cancellationToken);
+        var courseResult = await FindManageableCourseAsync(courseId, userId, isAdmin);
         if (!courseResult.IsSuccess)
         {
             return ResultData<LessonList>.From(courseResult);
         }
 
         var course = courseResult.Data!;
-        var lessons = await _lessonRepository.GetListByCourseAsync(courseId, cancellationToken);
+        var lessons = await _lessonRepository.GetListByCourseAsync(courseId);
         return ResultData<LessonList>.SuccessData(new LessonList
         {
             CourseId = course.Id,
@@ -59,10 +58,9 @@ public class LessonService : ILessonService
         });
     }
 
-    public async Task<IResultData<CreateLesson>> GetForCreateAsync(Guid courseId, Guid userId, bool isAdmin,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<CreateLesson>> GetForCreateAsync(Guid courseId, Guid userId, bool isAdmin)
     {
-        var courseResult = await FindManageableCourseAsync(courseId, userId, isAdmin, cancellationToken);
+        var courseResult = await FindManageableCourseAsync(courseId, userId, isAdmin);
         if (!courseResult.IsSuccess)
         {
             return ResultData<CreateLesson>.From(courseResult);
@@ -76,10 +74,9 @@ public class LessonService : ILessonService
         });
     }
 
-    public async Task<IResultData<UpdateLesson>> GetForEditAsync(Guid lessonId, Guid userId, bool isAdmin,
-        CancellationToken cancellationToken)
+    public async Task<IResultData<UpdateLesson>> GetForEditAsync(Guid lessonId, Guid userId, bool isAdmin)
     {
-        var lessonResult = await FindManageableLessonAsync(lessonId, userId, isAdmin, cancellationToken);
+        var lessonResult = await FindManageableLessonAsync(lessonId, userId, isAdmin);
         if (!lessonResult.IsSuccess)
         {
             return ResultData<UpdateLesson>.From(lessonResult);
@@ -102,9 +99,9 @@ public class LessonService : ILessonService
         });
     }
 
-    public async Task<IResultData<Guid>> CreateAsync(CreateLesson model, Guid userId, bool isAdmin, CancellationToken cancellationToken)
+    public async Task<IResultData<Guid>> CreateAsync(CreateLesson model, Guid userId, bool isAdmin)
     {
-        var courseResult = await FindManageableCourseAsync(model.CourseId, userId, isAdmin, cancellationToken);
+        var courseResult = await FindManageableCourseAsync(model.CourseId, userId, isAdmin);
         if (!courseResult.IsSuccess)
         {
             return ResultData<Guid>.From(courseResult);
@@ -115,7 +112,7 @@ public class LessonService : ILessonService
             return ResultData<Guid>.From(Result.InvalidField(nameof(CreateLesson.Video), "Vui lòng chọn file video."));
         }
 
-        var videoResult = await _uploadService.SaveVideoAsync(model.Video, nameof(CreateLesson.Video), cancellationToken);
+        var videoResult = await _uploadService.SaveVideoAsync(model.Video, nameof(CreateLesson.Video));
         if (!videoResult.IsSuccess)
         {
             return ResultData<Guid>.From(videoResult);
@@ -125,7 +122,7 @@ public class LessonService : ILessonService
         var lesson = new Lesson
         {
             CourseId = course.Id,
-            OrderIndex = await _lessonRepository.GetMaxOrderIndexAsync(course.Id, cancellationToken) + 1
+            OrderIndex = await _lessonRepository.GetMaxOrderIndexAsync(course.Id) + 1
         };
         ApplyChanges(lesson, model);
         ApplyVideo(lesson, videoResult.Data!, model.DurationSeconds);
@@ -135,7 +132,7 @@ public class LessonService : ILessonService
         course.TotalDurationSeconds += lesson.DurationSeconds;
         course.MarkUpdated(userId);
 
-        if (!await _lessonRepository.CreateAsync(lesson, course, cancellationToken))
+        if (!await _lessonRepository.CreateAsync(lesson, course))
         {
             return ResultData<Guid>.From(Result.Failed("Không lưu được bài giảng."));
         }
@@ -144,9 +141,9 @@ public class LessonService : ILessonService
         return ResultData<Guid>.SuccessData("Đã thêm bài giảng.", lesson.Id);
     }
 
-    public async Task<IResultData<Guid>> UpdateAsync(UpdateLesson model, Guid userId, bool isAdmin, CancellationToken cancellationToken)
+    public async Task<IResultData<Guid>> UpdateAsync(UpdateLesson model, Guid userId, bool isAdmin)
     {
-        var lessonResult = await FindManageableLessonAsync(model.LessonId, userId, isAdmin, cancellationToken);
+        var lessonResult = await FindManageableLessonAsync(model.LessonId, userId, isAdmin);
         if (!lessonResult.IsSuccess)
         {
             return ResultData<Guid>.From(lessonResult);
@@ -155,7 +152,7 @@ public class LessonService : ILessonService
         var (lesson, course) = lessonResult.Data;
         if (model.Video is not null)
         {
-            var videoResult = await _uploadService.SaveVideoAsync(model.Video, nameof(UpdateLesson.Video), cancellationToken);
+            var videoResult = await _uploadService.SaveVideoAsync(model.Video, nameof(UpdateLesson.Video));
             if (!videoResult.IsSuccess)
             {
                 return ResultData<Guid>.From(videoResult);
@@ -170,7 +167,7 @@ public class LessonService : ILessonService
         lesson.MarkUpdated(userId);
         course.MarkUpdated(userId);
 
-        if (!await _lessonRepository.UpdateAsync(lesson, course, cancellationToken))
+        if (!await _lessonRepository.UpdateAsync(lesson, course))
         {
             return ResultData<Guid>.From(Result.Failed("Không lưu được bài giảng."));
         }
@@ -179,9 +176,9 @@ public class LessonService : ILessonService
         return ResultData<Guid>.SuccessData("Đã lưu bài giảng.", course.Id);
     }
 
-    public async Task<IResult> DeleteAsync(DeleteLesson model, Guid userId, bool isAdmin, CancellationToken cancellationToken)
+    public async Task<IResult> DeleteAsync(DeleteLesson model, Guid userId, bool isAdmin)
     {
-        var lessonResult = await FindManageableLessonAsync(model.LessonId, userId, isAdmin, cancellationToken);
+        var lessonResult = await FindManageableLessonAsync(model.LessonId, userId, isAdmin);
         if (!lessonResult.IsSuccess)
         {
             return lessonResult;
@@ -200,7 +197,7 @@ public class LessonService : ILessonService
 
         course.MarkUpdated(userId);
 
-        if (!await _lessonRepository.DeleteAsync(lesson, course, userId, cancellationToken))
+        if (!await _lessonRepository.DeleteAsync(lesson, course, userId))
         {
             return Result.Failed("Không xóa được bài giảng.");
         }
@@ -211,15 +208,15 @@ public class LessonService : ILessonService
             : "Đã xóa bài giảng.");
     }
 
-    public async Task<IResult> ReorderAsync(ReorderLesson model, Guid userId, bool isAdmin, CancellationToken cancellationToken)
+    public async Task<IResult> ReorderAsync(ReorderLesson model, Guid userId, bool isAdmin)
     {
-        var courseResult = await FindManageableCourseAsync(model.CourseId, userId, isAdmin, cancellationToken);
+        var courseResult = await FindManageableCourseAsync(model.CourseId, userId, isAdmin);
         if (!courseResult.IsSuccess)
         {
             return courseResult;
         }
 
-        var lessons = await _lessonRepository.GetTrackedByCourseAsync(model.CourseId, cancellationToken);
+        var lessons = await _lessonRepository.GetTrackedByCourseAsync(model.CourseId);
         var containsExactlyCourseLessons = model.LessonIds.Count == lessons.Count &&
             model.LessonIds.Distinct().Count() == lessons.Count &&
             lessons.All(lesson => model.LessonIds.Contains(lesson.Id));
@@ -236,7 +233,7 @@ public class LessonService : ILessonService
             lesson.MarkUpdated(userId);
         }
 
-        if (!await _lessonRepository.ReorderAsync(lessons, cancellationToken))
+        if (!await _lessonRepository.ReorderAsync(lessons))
         {
             return Result.Failed("Không lưu được thứ tự bài giảng.");
         }
@@ -246,10 +243,9 @@ public class LessonService : ILessonService
         return Result.Success("Đã lưu thứ tự bài giảng.");
     }
 
-    private async Task<IResultData<Course>> FindManageableCourseAsync(Guid courseId, Guid userId, bool isAdmin,
-        CancellationToken cancellationToken)
+    private async Task<IResultData<Course>> FindManageableCourseAsync(Guid courseId, Guid userId, bool isAdmin)
     {
-        var course = await _courseRepository.GetByIdAsync(courseId, cancellationToken);
+        var course = await _courseRepository.GetByIdAsync(courseId);
         if (course is null)
         {
             return ResultData<Course>.From(Result.NotFound(CourseNotFoundMessage));
@@ -261,15 +257,15 @@ public class LessonService : ILessonService
     }
 
     private async Task<IResultData<(Lesson Lesson, Course Course)>> FindManageableLessonAsync(Guid lessonId, Guid userId,
-        bool isAdmin, CancellationToken cancellationToken)
+        bool isAdmin)
     {
-        var lesson = await _lessonRepository.GetByIdAsync(lessonId, cancellationToken);
+        var lesson = await _lessonRepository.GetByIdAsync(lessonId);
         if (lesson is null)
         {
             return ResultData<(Lesson, Course)>.From(Result.NotFound(LessonNotFoundMessage));
         }
 
-        var courseResult = await FindManageableCourseAsync(lesson.CourseId, userId, isAdmin, cancellationToken);
+        var courseResult = await FindManageableCourseAsync(lesson.CourseId, userId, isAdmin);
         return courseResult.IsSuccess
             ? ResultData<(Lesson, Course)>.SuccessData((lesson, courseResult.Data!))
             : ResultData<(Lesson, Course)>.From(courseResult);

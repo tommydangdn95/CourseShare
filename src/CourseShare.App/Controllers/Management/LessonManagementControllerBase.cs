@@ -15,9 +15,9 @@ public abstract class LessonManagementControllerBase : ManagementControllerBase
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(Guid courseId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(Guid courseId)
     {
-        var result = await _lessonService.GetListAsync(courseId, CurrentUserId, IsAdmin, cancellationToken);
+        var result = await _lessonService.GetListAsync(courseId, CurrentUserId, IsAdmin);
         if (result.Data is not null)
         {
             result.Data.ManagementBasePath = ManagementBasePath;
@@ -27,9 +27,9 @@ public abstract class LessonManagementControllerBase : ManagementControllerBase
     }
 
     [HttpGet("getlist")]
-    public async Task<IActionResult> GetList(Guid courseId, CancellationToken cancellationToken)
+    public async Task<IActionResult> GetList(Guid courseId)
     {
-        var result = await _lessonService.GetListAsync(courseId, CurrentUserId, IsAdmin, cancellationToken);
+        var result = await _lessonService.GetListAsync(courseId, CurrentUserId, IsAdmin);
         if (result.Data is not null)
         {
             result.Data.ManagementBasePath = ManagementBasePath;
@@ -39,9 +39,9 @@ public abstract class LessonManagementControllerBase : ManagementControllerBase
     }
 
     [HttpGet("create")]
-    public async Task<IActionResult> Create(Guid courseId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(Guid courseId)
     {
-        var result = await _lessonService.GetForCreateAsync(courseId, CurrentUserId, IsAdmin, cancellationToken);
+        var result = await _lessonService.GetForCreateAsync(courseId, CurrentUserId, IsAdmin);
         if (result.Data is not null)
         {
             result.Data.ManagementBasePath = ManagementBasePath;
@@ -53,21 +53,21 @@ public abstract class LessonManagementControllerBase : ManagementControllerBase
     [HttpPost("create")]
     [RequestSizeLimit(UploadConst.MaximumVideoRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = UploadConst.MaximumVideoRequestBytes)]
-    public async Task<IActionResult> Create(CreateLesson model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Create(CreateLesson model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        var result = await _lessonService.CreateAsync(model, CurrentUserId, IsAdmin, cancellationToken);
+        var result = await _lessonService.CreateAsync(model, CurrentUserId, IsAdmin);
         return ToApiResponse(result, () => new { RedirectUrl = LessonListUrl(model.CourseId) }, StatusCodes.Status201Created);
     }
 
     [HttpGet("edit/{id:guid}")]
-    public async Task<IActionResult> Edit(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Edit(Guid id)
     {
-        var result = await _lessonService.GetForEditAsync(id, CurrentUserId, IsAdmin, cancellationToken);
+        var result = await _lessonService.GetForEditAsync(id, CurrentUserId, IsAdmin);
         if (result.Data is not null)
         {
             result.Data.ManagementBasePath = ManagementBasePath;
@@ -79,37 +79,37 @@ public abstract class LessonManagementControllerBase : ManagementControllerBase
     [HttpPost("edit")]
     [RequestSizeLimit(UploadConst.MaximumVideoRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = UploadConst.MaximumVideoRequestBytes)]
-    public async Task<IActionResult> Edit(UpdateLesson model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Edit(UpdateLesson model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        var result = await _lessonService.UpdateAsync(model, CurrentUserId, IsAdmin, cancellationToken);
+        var result = await _lessonService.UpdateAsync(model, CurrentUserId, IsAdmin);
         return ToApiResponse(result, () => new { RedirectUrl = LessonListUrl(result.Data) });
     }
 
     [HttpPost("delete")]
-    public async Task<IActionResult> Delete([FromBody] DeleteLesson model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Delete([FromBody] DeleteLesson model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _lessonService.DeleteAsync(model, CurrentUserId, IsAdmin, cancellationToken));
+        return ToApiResponse(await _lessonService.DeleteAsync(model, CurrentUserId, IsAdmin));
     }
 
     [HttpPost("reorder")]
-    public async Task<IActionResult> Reorder([FromBody] ReorderLesson model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Reorder([FromBody] ReorderLesson model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        return ToApiResponse(await _lessonService.ReorderAsync(model, CurrentUserId, IsAdmin, cancellationToken));
+        return ToApiResponse(await _lessonService.ReorderAsync(model, CurrentUserId, IsAdmin));
     }
 
     private string LessonListUrl(Guid courseId) => $"{ManagementBasePath}/lesson?courseId={courseId}";

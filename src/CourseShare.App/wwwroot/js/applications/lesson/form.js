@@ -71,11 +71,12 @@ function validateLessonVideoFile(file, maximumMegabytes) {
 }
 
 function readVideoDuration(file) {
-    return new Promise((resolve, reject) => {
+    return new Promise(function (resolve, reject) {
         const objectUrl = URL.createObjectURL(file);
         const $probe = $('<video>', { preload: 'metadata' });
-        const timeoutId = setTimeout(() => finish(new Error('File video bị lỗi hoặc trình duyệt không đọc được.')),
-            VIDEO_METADATA_TIMEOUT_MILLISECONDS);
+        const timeoutId = setTimeout(function () {
+            finish(new Error('File video bị lỗi hoặc trình duyệt không đọc được.'));
+        }, VIDEO_METADATA_TIMEOUT_MILLISECONDS);
 
         function finish(error, durationSeconds) {
             clearTimeout(timeoutId);
@@ -89,7 +90,7 @@ function readVideoDuration(file) {
             resolve(durationSeconds);
         }
 
-        $probe.on('loadedmetadata', () => {
+        $probe.on('loadedmetadata', function () {
             const duration = $probe[0].duration;
             if (!Number.isFinite(duration) || duration <= 0) {
                 finish(new Error('File video bị lỗi hoặc trình duyệt không đọc được.'));
@@ -98,7 +99,9 @@ function readVideoDuration(file) {
 
             finish(null, Math.round(duration));
         });
-        $probe.on('error', () => finish(new Error('File video bị lỗi hoặc trình duyệt không đọc được.')));
+        $probe.on('error', function () {
+            finish(new Error('File video bị lỗi hoặc trình duyệt không đọc được.'));
+        });
         $probe.attr('src', objectUrl);
     });
 }

@@ -6,12 +6,7 @@ $(function () {
     readCatalogFilterFromUrl();
     getListCatalog();
 
-    $('#catalogFilter').on('submit', (submitEvent) => {
-        submitEvent.preventDefault();
-        getListCatalog(1);
-    });
-    $('#catalogKeyword').on('input', debounce(() => getListCatalog(1), SEARCH_DEBOUNCE_MILLISECONDS));
-    $('#catalogFilter select').on('change', () => getListCatalog(1));
+    $('#catalogFilter').on('submit', onSearchCatalog);
 
     $('#listCatalog').on('click', '[data-page]', function () {
         getListCatalog(Number($(this).data('page')));
@@ -19,8 +14,13 @@ $(function () {
     });
 });
 
+function onSearchCatalog(submitEvent) {
+    submitEvent.preventDefault();
+    getListCatalog(1);
+}
+
 function readCatalogFilterFromUrl() {
-    CATALOG_FILTER_FIELDS.forEach((fieldName) => {
+    CATALOG_FILTER_FIELDS.forEach(function (fieldName) {
         const value = getQueryParameter(fieldName);
         if (value !== null) {
             $('#catalogFilter [name="' + fieldName + '"]').val(value);
@@ -31,7 +31,7 @@ function readCatalogFilterFromUrl() {
 
 function readCatalogFilter() {
     const request = {};
-    CATALOG_FILTER_FIELDS.forEach((fieldName) => {
+    CATALOG_FILTER_FIELDS.forEach(function (fieldName) {
         request[fieldName] = ($('#catalogFilter [name="' + fieldName + '"]').val() || '').trim();
     });
     request.Page = currentCatalogPage;

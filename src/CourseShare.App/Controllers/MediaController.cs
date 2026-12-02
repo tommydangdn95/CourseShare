@@ -20,9 +20,9 @@ public sealed class MediaController : BaseController
     }
 
     [HttpGet("video/{lessonId:guid}")]
-    public async Task<IActionResult> Video(Guid lessonId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Video(Guid lessonId)
     {
-        var result = await _mediaService.GetLessonVideoAsync(lessonId, CurrentUserIdOrNull, IsAdmin, cancellationToken);
+        var result = await _mediaService.GetLessonVideoAsync(lessonId, CurrentUserIdOrNull, IsAdmin);
         if (!result.IsSuccess)
         {
             return ErrorResponse(result);
@@ -34,13 +34,13 @@ public sealed class MediaController : BaseController
 
     [HttpGet("thumbnail/{courseId:guid}")]
     [ResponseCache(Duration = ImageCacheSeconds, Location = ResponseCacheLocation.Any)]
-    public async Task<IActionResult> Thumbnail(Guid courseId, CancellationToken cancellationToken) =>
-        ImageOrNotFound(await _mediaService.GetThumbnailAsync(courseId, cancellationToken));
+    public async Task<IActionResult> Thumbnail(Guid courseId) =>
+        ImageOrNotFound(await _mediaService.GetThumbnailAsync(courseId));
 
     [HttpGet("avatar/{userId:guid}")]
     [ResponseCache(Duration = ImageCacheSeconds, Location = ResponseCacheLocation.Any)]
-    public async Task<IActionResult> Avatar(Guid userId, CancellationToken cancellationToken) =>
-        ImageOrNotFound(await _mediaService.GetAvatarAsync(userId, cancellationToken));
+    public async Task<IActionResult> Avatar(Guid userId) =>
+        ImageOrNotFound(await _mediaService.GetAvatarAsync(userId));
 
     private IActionResult ImageOrNotFound(IResultData<MediaFile> result) =>
         result.IsSuccess ? PhysicalFile(result.Data!.PhysicalPath, result.Data.ContentType) : NotFound();

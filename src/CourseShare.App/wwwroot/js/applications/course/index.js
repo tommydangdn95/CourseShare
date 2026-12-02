@@ -3,9 +3,7 @@ let currentCoursePage = 1;
 $(function () {
     getListCourse();
 
-    $('#courseFilter').on('submit', (submitEvent) => submitEvent.preventDefault());
-    $('#courseKeyword').on('input', debounce(() => getListCourse(1), SEARCH_DEBOUNCE_MILLISECONDS));
-    $('#courseStatus, #courseInstructor').on('change', () => getListCourse(1));
+    $('#courseFilter').on('submit', onSearchCourse);
 
     $('#listCourse').on('click', '[data-page]', function () {
         getListCourse(Number($(this).data('page')));
@@ -17,6 +15,11 @@ $(function () {
         onDeleteCourse($(this).data('courseId'), $(this).data('courseTitle'));
     });
 });
+
+function onSearchCourse(submitEvent) {
+    submitEvent.preventDefault();
+    getListCourse(1);
+}
 
 function getCourseBaseUrl() {
     return $('#listCourse').data('baseUrl');

@@ -76,7 +76,7 @@ function renderLessonProgress(progress) {
     $learningLesson.find('.js-progress-text').text(progress.completedLessonCount + '/' + progress.lessonCount + ' bài');
 
     const completedLessonIds = new Set(progress.completedLessonIds.map(String));
-    $learningLesson.find('.cs-learn-lesson[data-lesson-id]').each((index, lessonLink) => {
+    $learningLesson.find('.cs-learn-lesson[data-lesson-id]').each(function (index, lessonLink) {
         const $lessonLink = $(lessonLink);
         $lessonLink.toggleClass('is-completed', completedLessonIds.has(String($lessonLink.data('lessonId'))));
     });

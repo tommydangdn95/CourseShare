@@ -22,14 +22,14 @@ public sealed class AccountController : BaseController
 
     [AllowAnonymous]
     [HttpPost("login")]
-    public async Task<IActionResult> Login(Login model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Login(Login model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        var result = await _accountService.LoginAsync(model, cancellationToken);
+        var result = await _accountService.LoginAsync(model);
         return ToApiResponse(result, () => new { RedirectUrl = LocalUrlOrHome(model.ReturnUrl) });
     }
 
@@ -40,14 +40,14 @@ public sealed class AccountController : BaseController
 
     [AllowAnonymous]
     [HttpPost("register")]
-    public async Task<IActionResult> Register(Register model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Register(Register model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        var result = await _accountService.RegisterAsync(model, cancellationToken);
+        var result = await _accountService.RegisterAsync(model);
         return ToApiResponse(result, () => new { RedirectUrl = LocalUrlOrHome(model.ReturnUrl) }, StatusCodes.Status201Created);
     }
 
@@ -61,19 +61,19 @@ public sealed class AccountController : BaseController
 
     [Authorize]
     [HttpGet("profile")]
-    public async Task<IActionResult> Profile(CancellationToken cancellationToken) =>
-        ViewOrError(await _accountService.GetProfileAsync(CurrentUserId, cancellationToken));
+    public async Task<IActionResult> Profile() =>
+        ViewOrError(await _accountService.GetProfileAsync(CurrentUserId));
 
     [Authorize]
     [HttpPost("profile")]
-    public async Task<IActionResult> Profile(UpdateProfile model, CancellationToken cancellationToken)
+    public async Task<IActionResult> Profile(UpdateProfile model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        var result = await _accountService.UpdateProfileAsync(model, CurrentUserId, cancellationToken);
+        var result = await _accountService.UpdateProfileAsync(model, CurrentUserId);
         return ToApiResponse(result, () => new { RedirectUrl = "/account/profile" });
     }
 
@@ -83,14 +83,14 @@ public sealed class AccountController : BaseController
 
     [Authorize]
     [HttpPost("changepassword")]
-    public async Task<IActionResult> ChangePassword(ChangePassword model, CancellationToken cancellationToken)
+    public async Task<IActionResult> ChangePassword(ChangePassword model)
     {
         if (!ModelState.IsValid)
         {
             return InvalidModelResponse();
         }
 
-        var result = await _accountService.ChangePasswordAsync(model, CurrentUserId, cancellationToken);
+        var result = await _accountService.ChangePasswordAsync(model, CurrentUserId);
         return ToApiResponse(result);
     }
 
