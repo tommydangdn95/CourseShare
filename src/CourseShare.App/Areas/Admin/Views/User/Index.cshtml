@@ -22,8 +22,9 @@
         <label for="userStatus" class="visually-hidden">Trạng thái</label>
         <select id="userStatus" name="Status" class="form-select" asp-items="Model.StatusOptions"></select>
     </div>
-    <div>
-        <button type="submit" class="btn btn-primary"><i class="bi bi-search" aria-hidden="true"></i> Tìm</button>
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary text-nowrap"><i class="bi bi-search" aria-hidden="true"></i> Tìm</button>
+        <button type="button" class="btn btn-outline-secondary text-nowrap js-clear-filter"><i class="bi bi-x-lg" aria-hidden="true"></i> Xóa bộ lọc</button>
     </div>
 </form>
 

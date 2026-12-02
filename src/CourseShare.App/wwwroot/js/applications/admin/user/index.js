@@ -6,6 +6,7 @@ $(function () {
     getListUser();
 
     $('#userFilter').on('submit', onSearchUser);
+    $('#userFilter').on('click', '.js-clear-filter', onClearUserFilter);
 
     $('#listUser').on('click', '[data-page]', function () {
         getListUser(Number($(this).data('page')));
@@ -104,4 +105,9 @@ async function sendUserCommand(action, request, errorTitle) {
     }
 
     await getListUser(currentUserPage);
+}
+
+function onClearUserFilter() {
+    resetFilterForm($('#userFilter'));
+    getListUser(1);
 }

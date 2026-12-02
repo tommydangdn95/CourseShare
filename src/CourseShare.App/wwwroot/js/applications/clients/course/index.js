@@ -7,6 +7,7 @@ $(function () {
     getListCatalog();
 
     $('#catalogFilter').on('submit', onSearchCatalog);
+    $('#catalogFilter').on('click', '.js-clear-filter', onClearCatalogFilter);
 
     $('#listCatalog').on('click', '[data-page]', function () {
         getListCatalog(Number($(this).data('page')));
@@ -70,4 +71,9 @@ async function getListCatalog(page) {
 function showCatalogSkeleton(isVisible) {
     $('#listCatalogSkeleton').prop('hidden', !isVisible);
     $('#listCatalog').prop('hidden', isVisible);
+}
+
+function onClearCatalogFilter() {
+    resetFilterForm($('#catalogFilter'));
+    getListCatalog(1);
 }

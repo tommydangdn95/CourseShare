@@ -4,6 +4,7 @@ $(function () {
     getListCourse();
 
     $('#courseFilter').on('submit', onSearchCourse);
+    $('#courseFilter').on('click', '.js-clear-filter', onClearCourseFilter);
 
     $('#listCourse').on('click', '[data-page]', function () {
         getListCourse(Number($(this).data('page')));
@@ -58,4 +59,9 @@ async function onDeleteCourse(courseId, courseTitle) {
         notifySuccess(response.message);
         await getListCourse(currentCoursePage);
     }
+}
+
+function onClearCourseFilter() {
+    resetFilterForm($('#courseFilter'));
+    getListCourse(1);
 }

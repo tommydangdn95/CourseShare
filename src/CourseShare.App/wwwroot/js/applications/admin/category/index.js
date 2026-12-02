@@ -6,6 +6,7 @@ $(function () {
     getListCategory();
 
     $('#categoryFilter').on('submit', onSearchCategory);
+    $('#categoryFilter').on('click', '.js-clear-filter', onClearCategoryFilter);
 
     $('#listCategory').on('click', '[data-page]', function () {
         getListCategory(Number($(this).data('page')));
@@ -78,4 +79,9 @@ async function onDeleteCategory(categoryId, categoryName) {
     } catch (error) {
         notifyError('Không xóa được danh mục', getErrorMessage(error));
     }
+}
+
+function onClearCategoryFilter() {
+    resetFilterForm($('#categoryFilter'));
+    getListCategory(1);
 }

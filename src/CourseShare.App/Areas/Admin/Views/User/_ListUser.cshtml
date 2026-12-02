@@ -29,7 +29,7 @@
                             }
                             else
                             {
-                                <span class="cs-avatar" aria-hidden="true">@DisplayInitials.Of(user.FullName)</span>
+                                <span class="cs-avatar" aria-hidden="true"><i class="bi bi-person-fill"></i></span>
                             }
                             <div>
                                 <div class="fw-semibold">@user.FullName <span class="cs-small">@(user.IsCurrentUser ? "(bạn)" : null)</span></div>
@@ -60,7 +60,7 @@
                     <td class="cs-actions">
                         @if (user.CanChange)
                         {
-                            <button type="button" class="btn cs-action btn-sm @(user.IsLocked ? "cs-action-success js-unlock-user" : "cs-action-danger js-lock-user")"
+                            <button type="button" class="btn btn-sm @(user.IsLocked ? "btn-success js-unlock-user" : "btn-danger js-lock-user")"
                                     data-user-id="@user.UserId" data-user-name="@user.FullName"
                                     aria-label="@(user.IsLocked ? "Mở khóa" : "Khóa") @user.FullName">@(user.IsLocked ? "Mở khóa" : "Khóa")</button>
                         }

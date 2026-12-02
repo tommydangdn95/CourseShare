@@ -290,6 +290,12 @@ async function onLogout() {
     }
 }
 
+function resetFilterForm($filterForm) {
+    $filterForm[0].reset();
+    $filterForm.find('input[type="search"], input[type="text"]').val('');
+    $filterForm.find('select').prop('selectedIndex', 0);
+}
+
 function getQueryParameter(name) {
     const searchParameters = new URLSearchParams(window.location.search);
     const lowerCaseName = name.toLowerCase();

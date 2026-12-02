@@ -19,7 +19,7 @@
             <img class="cs-avatar cs-avatar-large" id="avatarPreview" src="@Model.AvatarUrl" alt="Ảnh đại diện"
                  hidden="@(Model.AvatarUrl is null ? "hidden" : null)" />
             <span class="cs-avatar cs-avatar-large" id="avatarInitials" aria-hidden="true"
-                  hidden="@(Model.AvatarUrl is null ? null : "hidden")">@DisplayInitials.Of(Model.FullName)</span>
+                  hidden="@(Model.AvatarUrl is null ? null : "hidden")"><i class="bi bi-person-fill"></i></span>
             <div>
                 <label asp-for="Avatar" class="form-label"></label>
                 <input asp-for="Avatar" type="file" class="form-control" accept="@UploadConst.AcceptedImageTypes"

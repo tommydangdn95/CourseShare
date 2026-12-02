@@ -17,6 +17,4 @@ public static class ClaimsPrincipalExtensions
         var userId = user.GetUserId();
         return userId.HasValue ? MediaUrls.ForAvatar(userId.Value, user.FindFirstValue(AppClaimsPrincipalFactory.AvatarPathClaimType)) : null;
     }
-
-    public static string GetInitials(this ClaimsPrincipal user) => DisplayInitials.Of(user.GetFullName());
 }
