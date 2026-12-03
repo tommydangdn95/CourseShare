@@ -13,6 +13,7 @@ public interface ICourseRepository
     Task<bool> DeleteAsync(Guid courseId, Guid deletedBy);
     Task<Course?> GetByIdAsync(Guid courseId);
     Task<Course?> GetBySlugAsync(string slug);
+    Task<Guid?> GetIdBySlugAsync(string slug);
     Task<bool> SlugExistsAsync(string slug);
     Task<int> CountByCategoryAsync(Guid categoryId);
     Task<int> CountAsync(Guid? instructorId, CourseStatus? status);

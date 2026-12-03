@@ -43,7 +43,7 @@ public static class WebPresentationExtensions
         var antiforgeryFilter = new AutoValidateAntiforgeryTokenAttribute();
         options.Filters.Add(antiforgeryFilter);
         options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
-        VietnameseModelBindingMessages.Apply(options.ModelBindingMessageProvider);
+        LanguageModelBindingMessages.Apply(options.ModelBindingMessageProvider);
     }
 
     private static void ConfigureJson(JsonOptions options)

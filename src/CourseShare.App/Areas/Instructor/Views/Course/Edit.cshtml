@@ -1,0 +1,113 @@
+@model UpdateCourse
+@{
+    ViewData["Title"] = "Sửa khóa học";
+    var nextStatus = Model.CanHide ? CourseStatus.Hidden : CourseStatus.Published;
+}
+
+<nav aria-label="breadcrumb" class="cs-breadcrumb">
+    <a href="/instructor/course">Khóa học của tôi</a> <span aria-hidden="true">/</span> <span>Sửa khóa học</span>
+</nav>
+
+<div class="cs-page-head">
+    <div>
+        <h1>@Model.Title</h1>
+        <p class="mb-0">
+            <span class="cs-badge @DisplayFormat.StatusBadgeClass(Model.Status)">@Model.StatusLabel</span>
+            <span class="cs-small ms-2">@Model.LessonCount bài · @DisplayFormat.Number(Model.EnrollmentCount) học viên</span>
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2" id="courseActions">
+        <a class="btn btn-outline-secondary" href="/course/detail/@Model.Slug" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Xem trang khóa học</a>
+        <a class="btn btn-info" href="/instructor/lesson?courseId=@Model.CourseId"><i class="bi bi-list-ol" aria-hidden="true"></i> Bài giảng (@Model.LessonCount)</a>
+        <button type="button" class="btn @(Model.CanHide ? "btn-secondary" : "btn-success") js-update-course-status"
+                data-course-id="@Model.CourseId" data-course-title="@Model.Title" data-status="@((int)nextStatus)">
+            <i class="bi @(Model.CanHide ? "bi-eye-slash" : "bi-send")" aria-hidden="true"></i> @(Model.CanHide ? "Ẩn khóa học" : "Xuất bản")
+        </button>
+        <button type="button" class="btn btn-danger js-delete-course"
+                data-course-id="@Model.CourseId" data-course-title="@Model.Title">
+            <i class="bi bi-trash" aria-hidden="true"></i> Xóa
+        </button>
+    </div>
+</div>
+
+<form id="editCourseForm" action="/instructor/course/edit" method="post" enctype="multipart/form-data"
+      class="cs-card cs-form-card" novalidate>
+    <div class="cs-form-alert" data-form-alert role="alert" hidden></div>
+    <input type="hidden" name="CourseId" value="@Model.CourseId" />
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="invalid-feedback"></span>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label asp-for="CategoryId" class="form-label"></label>
+                    <select asp-for="CategoryId" class="form-select" asp-items="Model.CategoryOptions">
+                        <option value="">Chọn danh mục</option>
+                    </select>
+                    <span asp-validation-for="CategoryId" class="invalid-feedback"></span>
+                </div>
+                <div class="col-sm-6">
+                    <label asp-for="Level" class="form-label"></label>
+                    <select asp-for="Level" class="form-select" asp-items="Model.LevelOptions"></select>
+                    <span asp-validation-for="Level" class="invalid-feedback"></span>
+                </div>
+            </div>
+
+            @if (Model.CanChooseInstructor)
+            {
+                <div class="mb-3">
+                    <label asp-for="InstructorId" class="form-label"></label>
+                    <select asp-for="InstructorId" class="form-select" asp-items="Model.InstructorOptions" aria-describedby="instructorHelp">
+                        <option value="">Tôi phụ trách</option>
+                    </select>
+                    <div id="instructorHelp" class="form-text">Danh sách gồm tài khoản Giảng viên và Admin.</div>
+                    <span asp-validation-for="InstructorId" class="invalid-feedback"></span>
+                </div>
+            }
+
+            <div class="mb-3">
+                <label asp-for="ShortDescription" class="form-label"></label>
+                <textarea asp-for="ShortDescription" class="form-control" rows="3" aria-describedby="shortDescriptionHelp"></textarea>
+                <div id="shortDescriptionHelp" class="form-text">Hiển thị trên thẻ khóa học và đầu trang chi tiết. Tối đa 500 ký tự.</div>
+                <span asp-validation-for="ShortDescription" class="invalid-feedback"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Description" class="form-label"></label>
+                <textarea asp-for="Description" class="form-control" rows="8" aria-describedby="descriptionHelp"></textarea>
+                <div id="descriptionHelp" class="form-text">Văn bản thường, xuống dòng được giữ nguyên. Tối đa 10.000 ký tự.</div>
+                <span asp-validation-for="Description" class="invalid-feedback"></span>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <label asp-for="Thumbnail" class="form-label"></label>
+            <div class="cs-course-thumb cs-thumbnail-preview mb-2">
+                <img id="thumbnailPreview" src="@Model.ThumbnailUrl" alt="Xem trước ảnh bìa"
+                     hidden="@(Model.ThumbnailUrl is null ? "hidden" : null)" />
+                <div class="cs-course-thumb-placeholder" id="thumbnailPlaceholder"
+                     hidden="@(Model.ThumbnailUrl is null ? null : "hidden")">Chưa có ảnh bìa</div>
+            </div>
+            <input asp-for="Thumbnail" type="file" class="form-control" accept="@UploadConst.AcceptedImageTypes"
+                   data-max-megabytes="@Model.MaximumImageSizeInMegabytes" aria-describedby="thumbnailHelp" />
+            <div id="thumbnailHelp" class="form-text">JPG, PNG hoặc WebP, tối đa @(Model.MaximumImageSizeInMegabytes)MB, khuyến nghị 1280×720.</div>
+            <span asp-validation-for="Thumbnail" class="invalid-feedback"></span>
+        </div>
+    </div>
+
+    <div class="cs-form-actions">
+        <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+        <a class="btn btn-outline-secondary" href="/instructor/course">Hủy</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/applications/instructor/commons/course-action.js" asp-append-version="true"></script>
+    <script src="~/js/applications/instructor/course/edit.js" asp-append-version="true"></script>
+}

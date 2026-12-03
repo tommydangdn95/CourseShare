@@ -6,7 +6,7 @@
     <table class="cs-table">
         <thead>
             <tr>
-                <th scope="col" class="text-end">Thứ tự</th>
+                <th scope="col" class="text-center">Thứ tự</th>
                 <th scope="col">Tên danh mục</th>
                 <th scope="col">Slug</th>
                 <th scope="col" class="text-end">Khóa học</th>
@@ -21,7 +21,7 @@
             @foreach (var category in Model.Items)
             {
                 <tr>
-                    <td class="text-end cs-num cs-small">@category.DisplayOrder</td>
+                    <td class="text-center cs-num cs-small">@category.DisplayOrder</td>
                     <td>
                         <div class="fw-semibold">@category.Name</div>
                         <div class="cs-small">@category.Description</div>

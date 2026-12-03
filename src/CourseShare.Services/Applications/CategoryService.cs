@@ -1,4 +1,3 @@
-using CourseShare.Services.Caching;
 using CourseShare.Services.Dtos;
 using CourseShare.Services.Dtos.ApplicationDtos._Category;
 using CourseShare.Services.Models;
@@ -16,13 +15,11 @@ public class CategoryService : ICategoryService
 
     private readonly ICategoryRepository _categoryRepository;
     private readonly ICourseRepository _courseRepository;
-    private readonly ICatalogCache _catalogCache;
 
-    public CategoryService(ICategoryRepository categoryRepository, ICourseRepository courseRepository, ICatalogCache catalogCache)
+    public CategoryService(ICategoryRepository categoryRepository, ICourseRepository courseRepository)
     {
         _categoryRepository = categoryRepository;
         _courseRepository = courseRepository;
-        _catalogCache = catalogCache;
     }
 
     public async Task<IResultData<CategoryList>> GetListAsync(GetListCategory query)
@@ -46,15 +43,8 @@ public class CategoryService : ICategoryService
 
     public async Task<IReadOnlyList<CategoryViewItem>> GetAllAsync()
     {
-        var cacheEntry = CacheEntry.Categories();
-        if (_catalogCache.TryGetValue(cacheEntry, out List<CategoryViewItem>? cachedCategories))
-        {
-            return cachedCategories;
-        }
-
         var categoryItems = await _categoryRepository.GetAllAsync();
         var categories = categoryItems.Select(ToViewItem).ToList();
-        _catalogCache.Set(cacheEntry, categories);
         return categories;
     }
 
@@ -115,7 +105,6 @@ public class CategoryService : ICategoryService
             return ResultData<Guid>.Failed("Không lưu được danh mục.");
         }
 
-        _catalogCache.InvalidateCategories();
         return ResultData<Guid>.SuccessData("Đã thêm danh mục.", category.Id);
     }
 
@@ -150,8 +139,6 @@ public class CategoryService : ICategoryService
             return Result.Failed("Không lưu được danh mục.");
         }
 
-        _catalogCache.InvalidateCategories();
-        _catalogCache.InvalidateCourseListings();
         return Result.Success("Đã cập nhật danh mục.");
     }
 
@@ -175,7 +162,6 @@ public class CategoryService : ICategoryService
             return Result.Failed("Không xóa được danh mục.");
         }
 
-        _catalogCache.InvalidateCategories();
         return Result.Success("Đã xóa danh mục.");
     }
 

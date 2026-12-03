@@ -8,11 +8,5 @@ public interface ICatalogCache
 
     void Set<TValue>(CacheEntry entry, TValue value);
 
-    void InvalidateCategories();
-
-    void InvalidateCourseListings();
-
-    void InvalidateCourse(Guid courseId, string slug);
-
-    void InvalidateCatalogFor(Guid courseId, string slug);
+    void InvalidateCourse(Guid courseId);
 }

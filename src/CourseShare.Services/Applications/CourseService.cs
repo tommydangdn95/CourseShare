@@ -158,7 +158,6 @@ public class CourseService : ICourseService
             return ResultData<Guid>.Failed("Không lưu được khóa học.");
         }
 
-        _catalogCache.InvalidateCategories();
         return ResultData<Guid>.SuccessData("Đã tạo khóa học. Hãy thêm bài giảng để có thể xuất bản.", course.Id);
     }
 
@@ -202,7 +201,7 @@ public class CourseService : ICourseService
             return Result.Failed("Không lưu được khóa học.");
         }
 
-        _catalogCache.InvalidateCatalogFor(course.Id, course.Slug);
+        _catalogCache.InvalidateCourse(course.Id);
         return Result.Success("Đã lưu khóa học.");
     }
 
@@ -235,7 +234,7 @@ public class CourseService : ICourseService
             return Result.Failed("Không đổi được trạng thái khóa học.");
         }
 
-        _catalogCache.InvalidateCatalogFor(course.Id, course.Slug);
+        _catalogCache.InvalidateCourse(course.Id);
         if (model.Status == CourseStatus.Published)
         {
             return Result.Success("Đã xuất bản khóa học.");
@@ -264,7 +263,7 @@ public class CourseService : ICourseService
             return Result.Failed("Không xóa được khóa học.");
         }
 
-        _catalogCache.InvalidateCatalogFor(course.Id, course.Slug);
+        _catalogCache.InvalidateCourse(course.Id);
         return Result.Success("Đã xóa khóa học.");
     }
 

@@ -2,6 +2,8 @@ namespace CourseShare.App.Infrastructure.Presentation;
 
 public static class ManagementNavigation
 {
+    private const string AdminArea = "Admin";
+
     private static readonly IReadOnlyList<ManagementNavigationItem> AdminItems = new[]
     {
         new ManagementNavigationItem("Dashboard", "/admin", "bi-grid", "Tổng quan"),
@@ -18,7 +20,7 @@ public static class ManagementNavigation
 
     public static ManagementNavigationMenu ForArea(string? area)
     {
-        return string.Equals(area, ManagementArea.Admin, StringComparison.OrdinalIgnoreCase)
+        return string.Equals(area, AdminArea, StringComparison.OrdinalIgnoreCase)
             ? new ManagementNavigationMenu("Quản trị", AdminItems)
             : new ManagementNavigationMenu("Giảng viên", InstructorItems);
     }

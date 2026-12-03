@@ -67,7 +67,7 @@ public class EnrollmentService : IEnrollmentService
             return ResultData<EnrollmentResult>.SuccessData(AlreadyEnrolledMessage, unchangedResult);
         }
 
-        _catalogCache.InvalidateCourse(course.Id, course.Slug);
+        _catalogCache.InvalidateCourse(course.Id);
         var enrolledResult = ToResult(course.EnrollmentCount);
         return ResultData<EnrollmentResult>.SuccessData("Đã đăng ký khóa học.", enrolledResult);
     }
@@ -95,7 +95,7 @@ public class EnrollmentService : IEnrollmentService
             return ResultData<EnrollmentResult>.Failed("Không hủy được đăng ký.");
         }
 
-        _catalogCache.InvalidateCourse(course.Id, course.Slug);
+        _catalogCache.InvalidateCourse(course.Id);
         var cancelledResult = ToResult(course.EnrollmentCount);
         return ResultData<EnrollmentResult>.SuccessData("Đã hủy đăng ký khóa học.", cancelledResult);
     }

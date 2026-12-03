@@ -2,22 +2,18 @@ namespace CourseShare.Services.Caching;
 
 public static class CacheKeys
 {
-    public const string CategoriesAll = "categories:all";
-    public const string CoursesHome = "courses:home";
-    public const string CoursesListPrefix = "courses:list:";
-
-    public static string CoursesList(string filterHash)
+    public static string CourseDetail(Guid courseId)
     {
-        return CoursesListPrefix + filterHash;
-    }
-
-    public static string CourseDetail(string slug)
-    {
-        return $"course:detail:{slug}";
+        return $"{CourseRegion(courseId)}detail";
     }
 
     public static string CourseLessons(Guid courseId)
     {
-        return $"course:lessons:{courseId}";
+        return $"{CourseRegion(courseId)}lessons";
+    }
+
+    private static string CourseRegion(Guid courseId)
+    {
+        return $"course:{courseId}:";
     }
 }

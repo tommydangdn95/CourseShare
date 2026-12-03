@@ -12,8 +12,6 @@ namespace CourseShare.App.Areas.Admin.Controllers;
 [Route("admin/[controller]")]
 public sealed class CategoryController : BaseController
 {
-    private const string CategoryFormPartial = "_CategoryForm";
-
     private readonly ICategoryService _categoryService;
 
     public CategoryController(ICategoryService categoryService)
@@ -38,7 +36,7 @@ public sealed class CategoryController : BaseController
     public IActionResult Create()
     {
         var model = new CreateCategory();
-        return PartialView(CategoryFormPartial, model);
+        return PartialView("_CreateCategory", model);
     }
 
     [HttpPost("create")]
@@ -57,7 +55,7 @@ public sealed class CategoryController : BaseController
     public async Task<IActionResult> Edit(Guid id)
     {
         var result = await _categoryService.GetForEditAsync(id);
-        return PartialOrError(result, CategoryFormPartial);
+        return PartialOrError(result, "_EditCategory");
     }
 
     [HttpPost("edit")]

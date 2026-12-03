@@ -53,6 +53,14 @@ public class CourseRepository : ICourseRepository
         return _dbContext.Courses.AsNoTracking().FirstOrDefaultAsync(course => course.Slug == slug);
     }
 
+    public Task<Guid?> GetIdBySlugAsync(string slug)
+    {
+        return _dbContext.Courses.AsNoTracking()
+            .Where(course => course.Slug == slug)
+            .Select(course => (Guid?)course.Id)
+            .FirstOrDefaultAsync();
+    }
+
     public Task<bool> SlugExistsAsync(string slug)
     {
         return _dbContext.Courses.IgnoreQueryFilters().AnyAsync(course => course.Slug == slug);

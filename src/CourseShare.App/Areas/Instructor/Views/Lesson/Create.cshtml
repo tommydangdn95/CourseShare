@@ -1,0 +1,65 @@
+@model CreateLesson
+@{
+    ViewData["Title"] = "Thêm bài giảng";
+}
+
+<nav aria-label="breadcrumb" class="cs-breadcrumb">
+    <a href="/instructor/course">Khóa học của tôi</a> <span aria-hidden="true">/</span>
+    <a href="/instructor/lesson?courseId=@Model.CourseId">@Model.CourseTitle</a> <span aria-hidden="true">/</span>
+    <span>Thêm bài giảng</span>
+</nav>
+
+<div class="cs-page-head">
+    <h1>Thêm bài giảng</h1>
+</div>
+
+<form id="createLessonForm" action="/instructor/lesson/create" method="post" enctype="multipart/form-data"
+      class="cs-card cs-form-card" novalidate>
+    <div class="cs-form-alert" data-form-alert role="alert" hidden></div>
+    <input type="hidden" name="CourseId" value="@Model.CourseId" />
+    <input asp-for="DurationSeconds" type="hidden" />
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="invalid-feedback"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Content" class="form-label"></label>
+                <textarea asp-for="Content" class="form-control" rows="10" aria-describedby="contentHelp"></textarea>
+                <div id="contentHelp" class="form-text">Văn bản thường, xuống dòng được giữ nguyên. Tối đa 20.000 ký tự.</div>
+                <span asp-validation-for="Content" class="invalid-feedback"></span>
+            </div>
+
+            <div class="form-check mb-3">
+                <input asp-for="IsPreview" class="form-check-input" />
+                <label asp-for="IsPreview" class="form-check-label"></label>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="cs-video-frame cs-video-preview mb-2" id="videoPreviewFrame" hidden>
+                <video id="videoPreview" controls preload="metadata" muted playsinline></video>
+            </div>
+            <label asp-for="Video" class="form-label"></label>
+            <input asp-for="Video" type="file" class="form-control" accept="@UploadConst.AcceptedVideoTypes"
+                   data-max-megabytes="@Model.MaximumVideoSizeInMegabytes" aria-describedby="videoHelp" />
+            <div id="videoHelp" class="form-text">MP4 hoặc WebM, tối đa @(Model.MaximumVideoSizeInMegabytes)MB.</div>
+            <span asp-validation-for="Video" class="invalid-feedback"></span>
+            <p class="cs-small cs-num mt-2" id="videoInfo" aria-live="polite"></p>
+        </div>
+    </div>
+
+    <div class="cs-form-actions">
+        <button type="submit" class="btn btn-primary" id="submitLessonButton">Tải lên</button>
+        <a class="btn btn-outline-secondary" href="/instructor/lesson?courseId=@Model.CourseId">Quay lại</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/applications/instructor/lesson/create.js" asp-append-version="true"></script>
+}

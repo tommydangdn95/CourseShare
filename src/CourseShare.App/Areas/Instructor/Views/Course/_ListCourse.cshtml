@@ -1,0 +1,83 @@
+@model CourseList
+@{
+    var columnCount = Model.ShowInstructor ? 8 : 7;
+}
+
+<p class="cs-muted mb-3">@DisplayFormat.Number(Model.Paging.TotalRecords) khóa học</p>
+
+<div class="cs-table-wrap">
+    <table class="cs-table">
+        <thead>
+            <tr>
+                <th scope="col">Khóa học</th>
+                <th scope="col">Danh mục</th>
+                @if (Model.ShowInstructor)
+                {
+                    <th scope="col">Giảng viên</th>
+                }
+                <th scope="col">Trạng thái</th>
+                <th scope="col" class="text-end">Bài</th>
+                <th scope="col" class="text-end">Học viên</th>
+                <th scope="col">Cập nhật</th>
+                <th scope="col" class="cs-actions"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (Model.Items.Count == 0)
+            {
+                <tr>
+                    <td class="cs-table-empty" colspan="@columnCount">
+                        @(Model.HasFilter ? "Không có khóa học nào phù hợp." : "Chưa có khóa học nào. Bấm \"Tạo khóa học\" để bắt đầu.")
+                    </td>
+                </tr>
+            }
+            @foreach (var course in Model.Items)
+            {
+                var statusActionLabel = course.CanHide ? "Ẩn khóa học" : "Xuất bản";
+                var nextStatus = course.CanHide ? CourseStatus.Hidden : CourseStatus.Published;
+                <tr>
+                    <td>
+                        <div class="cs-table-course">
+                            <span class="cs-table-thumb">
+                                @if (course.ThumbnailUrl is not null)
+                                {
+                                    <img src="@course.ThumbnailUrl" alt="" loading="lazy" />
+                                }
+                            </span>
+                            <a class="cs-plain-link fw-semibold" href="/instructor/course/edit/@course.CourseId">@course.Title</a>
+                        </div>
+                    </td>
+                    <td>@course.CategoryName</td>
+                    @if (Model.ShowInstructor)
+                    {
+                        <td>@course.InstructorName</td>
+                    }
+                    <td><span class="cs-badge @DisplayFormat.StatusBadgeClass(course.Status)">@course.StatusLabel</span></td>
+                    <td class="text-end cs-num">@course.LessonCount</td>
+                    <td class="text-end cs-num">@DisplayFormat.Number(course.EnrollmentCount)</td>
+                    <td class="cs-num cs-small">@DisplayFormat.Date(course.LastModifiedDate)</td>
+                    <td class="cs-actions">
+                        <a class="btn btn-warning btn-sm btn-icon" href="/instructor/course/edit/@course.CourseId"
+                           title="Sửa khóa học" aria-label="Sửa khóa học @course.Title"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                        <a class="btn btn-info btn-sm btn-icon" href="/instructor/lesson?courseId=@course.CourseId"
+                           title="Bài giảng" aria-label="Bài giảng của @course.Title"><i class="bi bi-list-ol" aria-hidden="true"></i></a>
+                        <a class="btn btn-outline-secondary btn-sm btn-icon" href="/course/detail/@course.Slug" target="_blank" rel="noopener"
+                           title="Xem trang khóa học" aria-label="Xem trang khóa học @course.Title"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+                        <button type="button" class="btn @(course.CanHide ? "btn-secondary" : "btn-success") btn-sm btn-icon js-update-course-status"
+                                title="@statusActionLabel" aria-label="@statusActionLabel @course.Title"
+                                data-course-id="@course.CourseId" data-course-title="@course.Title" data-status="@((int)nextStatus)">
+                            <i class="bi @(course.CanHide ? "bi-eye-slash" : "bi-send")" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm btn-icon js-delete-course"
+                                title="Xóa khóa học" aria-label="Xóa khóa học @course.Title"
+                                data-course-id="@course.CourseId" data-course-title="@course.Title">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<partial name="_Pagination" model="Model.Paging" />

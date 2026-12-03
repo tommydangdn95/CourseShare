@@ -4,7 +4,10 @@ namespace CourseShare.App.Infrastructure.Startup;
 
 public static class StoragePaths
 {
-    private static readonly string[] RequiredSubdirectories = { UploadConst.VideoDirectory, UploadConst.ImageDirectory };
+    private static readonly string[] RequiredSubdirectories = { 
+        UploadConst.VideoDirectory, 
+        UploadConst.ImageDirectory 
+    };
 
     public static string ToAbsolutePath(string rootPath, IHostEnvironment environment)
     {

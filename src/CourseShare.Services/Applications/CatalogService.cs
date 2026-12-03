@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using CourseShare.Services.Caching;
 using CourseShare.Services.Consts;
 using CourseShare.Services.Dtos;
@@ -19,7 +17,6 @@ public class CatalogService : ICatalogService
 {
     private const int HomeSectionSize = 8;
     private const int InstructorCourseLimit = 100;
-    private const int FilterHashLength = 16;
     private const string CourseNotFoundMessage = "Không tìm thấy khóa học.";
     private const string AdminBasePath = "/admin";
     private const string InstructorBasePath = "/instructor";
@@ -49,7 +46,7 @@ public class CatalogService : ICatalogService
 
     public async Task<HomePage> GetHomeAsync(IReadOnlyList<Guid> recentlyViewedCourseIds)
     {
-        var sections = await GetHomeSectionsAsync();
+        var sections = await LoadHomeSectionsAsync();
         var categories = await _categoryService.GetAllAsync();
         var recentlyViewedCourses = await LoadRecentlyViewedAsync(recentlyViewedCourseIds);
         var emptyCatalog = CreateEmptyState(NoPublishedCourseMessage, "Xem danh sách khóa học", CourseListUrl);
@@ -91,21 +88,7 @@ public class CatalogService : ICatalogService
     public async Task<IResultData<CourseCardList>> GetListAsync(GetListCatalogCourse query)
     {
         var criteria = CreateCatalogCriteria(query);
-        if (criteria.Page > CacheDurations.CoursesListHighestCachedPage)
-        {
-            var uncachedList = await LoadCourseCardsAsync(criteria);
-            return ResultData<CourseCardList>.SuccessData(uncachedList);
-        }
-
-        var filterHash = HashCriteria(criteria);
-        var cacheEntry = CacheEntry.CourseList(filterHash);
-        if (_catalogCache.TryGetValue(cacheEntry, out CourseCardList? cachedList))
-        {
-            return ResultData<CourseCardList>.SuccessData(cachedList);
-        }
-
         var courseCardList = await LoadCourseCardsAsync(criteria);
-        _catalogCache.Set(cacheEntry, courseCardList);
         return ResultData<CourseCardList>.SuccessData(courseCardList);
     }
 
@@ -162,14 +145,8 @@ public class CatalogService : ICatalogService
         return ResultData<InstructorDetail>.SuccessData(instructorDetail);
     }
 
-    private async Task<HomeSections> GetHomeSectionsAsync()
+    private async Task<HomeSections> LoadHomeSectionsAsync()
     {
-        var cacheEntry = CacheEntry.Home();
-        if (_catalogCache.TryGetValue(cacheEntry, out HomeSections? cachedSections))
-        {
-            return cachedSections;
-        }
-
         var newestCourses = await LoadSectionAsync(CourseSortOrder.Newest);
         var popularCourses = await LoadSectionAsync(CourseSortOrder.MostPopular);
         var sections = new HomeSections
@@ -179,13 +156,18 @@ public class CatalogService : ICatalogService
             PopularCourses = popularCourses.Items.Select(ToCardItem).ToList()
         };
 
-        _catalogCache.Set(cacheEntry, sections);
         return sections;
     }
 
     private async Task<CourseDetail?> GetCourseDetailAsync(string slug)
     {
-        var cacheEntry = CacheEntry.CourseDetail(slug);
+        var courseId = await _courseRepository.GetIdBySlugAsync(slug);
+        if (!courseId.HasValue)
+        {
+            return null;
+        }
+
+        var cacheEntry = CacheEntry.CourseDetail(courseId.Value);
         if (_catalogCache.TryGetValue(cacheEntry, out CourseDetail? cachedDetail))
         {
             return cachedDetail;
@@ -384,21 +366,6 @@ public class CatalogService : ICatalogService
         }
 
         return int.MaxValue;
-    }
-
-    private static string HashCriteria(GetListCourseCriteria criteria)
-    {
-        var normalized = string.Join('|',
-            criteria.Keyword?.ToLowerInvariant() ?? string.Empty,
-            criteria.CategoryId?.ToString() ?? string.Empty,
-            criteria.Level?.ToString() ?? string.Empty,
-            criteria.SortOrder.ToString(),
-            criteria.Page.ToString());
-
-        var normalizedBytes = Encoding.UTF8.GetBytes(normalized);
-        var hashBytes = SHA256.HashData(normalizedBytes);
-        var hashText = Convert.ToHexString(hashBytes);
-        return hashText[..FilterHashLength];
     }
 
     private static CourseCardViewItem ToCardItem(CourseItem course)

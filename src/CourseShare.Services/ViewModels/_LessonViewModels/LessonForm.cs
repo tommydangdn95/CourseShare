@@ -23,6 +23,5 @@ public abstract class LessonForm
     public int DurationSeconds { get; set; }
 
     public string CourseTitle { get; set; } = string.Empty;
-    public string ManagementBasePath { get; set; } = string.Empty;
     public int MaximumVideoSizeInMegabytes { get; set; }
 }

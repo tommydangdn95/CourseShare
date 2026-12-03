@@ -21,7 +21,8 @@ $(function () {
     $('.js-create-category').on('click', function () {
         onShowCategoryForm(CATEGORY_BASE_URL + '/create');
     });
-    $('#categoryModal').on('submit', '#categoryForm', onSubmitCategoryForm);
+    $('#categoryModal').on('submit', '#createCategoryForm', onSubmitCategoryForm);
+    $('#categoryModal').on('submit', '#editCategoryForm', onSubmitCategoryForm);
 });
 
 function onSearchCategory(submitEvent) {

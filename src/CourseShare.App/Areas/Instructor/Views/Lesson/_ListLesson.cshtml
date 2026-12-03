@@ -1,0 +1,59 @@
+@model LessonList
+
+<p class="cs-muted mb-3">
+    <span class="cs-badge @DisplayFormat.StatusBadgeClass(Model.CourseStatus)">@Model.CourseStatusLabel</span>
+    <span class="cs-num">· @Model.Items.Count bài · @DisplayFormat.Duration(Model.TotalDurationSeconds)</span>
+</p>
+
+@if (Model.Items.Count > 1)
+{
+    <p class="cs-small"><i class="bi bi-arrows-move" aria-hidden="true"></i> Kéo biểu tượng ở đầu dòng để đổi thứ tự bài. Thứ tự được lưu ngay khi thả.</p>
+}
+
+<div class="cs-table-wrap">
+    <table class="cs-table">
+        <thead>
+            <tr>
+                <th scope="col" class="cs-column-handle"><span class="visually-hidden">Kéo thả</span></th>
+                <th scope="col">#</th>
+                <th scope="col">Bài giảng</th>
+                <th scope="col" class="text-end">Thời lượng</th>
+                <th scope="col" class="text-end">Dung lượng</th>
+                <th scope="col" class="cs-actions"><span class="visually-hidden">Thao tác</span></th>
+            </tr>
+        </thead>
+        <tbody class="js-sortable-lessons">
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td class="cs-table-empty" colspan="6">Khóa học chưa có bài giảng. Bấm "Thêm bài giảng" để tải video đầu tiên lên.</td></tr>
+            }
+            @for (var lessonIndex = 0; lessonIndex < Model.Items.Count; lessonIndex++)
+            {
+                var lesson = Model.Items[lessonIndex];
+                var editUrl = $"/instructor/lesson/edit/{lesson.LessonId}";
+                <tr data-lesson-id="@lesson.LessonId">
+                    <td class="cs-column-handle"><span class="cs-drag-handle" aria-hidden="true"><i class="bi bi-grip-vertical"></i></span></td>
+                    <td class="cs-num cs-small js-lesson-order">@(lessonIndex + 1)</td>
+                    <td>
+                        <a class="cs-plain-link fw-semibold" href="@editUrl">@lesson.Title</a>
+                        @if (lesson.IsPreview)
+                        {
+                            <span class="cs-badge cs-badge-preview ms-2">Xem thử</span>
+                        }
+                    </td>
+                    <td class="text-end cs-num">@DisplayFormat.Clock(lesson.DurationSeconds)</td>
+                    <td class="text-end cs-num cs-small">@DisplayFormat.FileSize(lesson.FileSizeBytes)</td>
+                    <td class="cs-actions">
+                        <a class="btn btn-warning btn-sm btn-icon" href="@editUrl"
+                           title="Sửa bài giảng" aria-label="Sửa bài giảng @lesson.Title"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                        <button type="button" class="btn btn-danger btn-sm btn-icon js-delete-lesson"
+                                title="Xóa bài giảng" aria-label="Xóa bài giảng @lesson.Title"
+                                data-lesson-id="@lesson.LessonId" data-lesson-title="@lesson.Title">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

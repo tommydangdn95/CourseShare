@@ -38,6 +38,5 @@ public class CreateCourse
     public List<SelectListItem> LevelOptions { get; set; } = new();
     public List<SelectListItem> InstructorOptions { get; set; } = new();
     public bool CanChooseInstructor { get; set; }
-    public string ManagementBasePath { get; set; } = string.Empty;
     public int MaximumImageSizeInMegabytes { get; set; }
 }
