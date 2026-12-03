@@ -11,8 +11,8 @@ public static class DisplayFormat
     private const double BytesPerKilobyte = 1024;
     private const int FullProgressPercent = 100;
 
-    private static readonly TimeSpan VietnamUtcOffset = TimeSpan.FromHours(7);
-    private static readonly CultureInfo VietnameseCulture = CultureInfo.GetCultureInfo("vi-VN");
+    private static readonly TimeSpan DisplayUtcOffset = TimeSpan.FromHours(7);
+    private static readonly CultureInfo DisplayCulture = CultureInfo.GetCultureInfo("vi-VN");
     private static readonly string[] FileSizeUnits = { "B", "KB", "MB", "GB" };
 
     public static string Duration(int totalSeconds)
@@ -47,17 +47,17 @@ public static class DisplayFormat
             unitIndex++;
         }
 
-        return $"{size.ToString("0.#", VietnameseCulture)} {FileSizeUnits[unitIndex]}";
+        return $"{size.ToString("0.#", DisplayCulture)} {FileSizeUnits[unitIndex]}";
     }
 
     public static string Date(DateTime utcDateTime)
     {
-        return (utcDateTime + VietnamUtcOffset).ToString("dd/MM/yyyy", VietnameseCulture);
+        return (utcDateTime + DisplayUtcOffset).ToString("dd/MM/yyyy", DisplayCulture);
     }
 
     public static string Number(int value)
     {
-        return value.ToString("N0", VietnameseCulture);
+        return value.ToString("N0", DisplayCulture);
     }
 
     public static string Label<TEnum>(TEnum value) where TEnum : struct, Enum

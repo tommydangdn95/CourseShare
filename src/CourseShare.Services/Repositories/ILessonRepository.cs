@@ -13,5 +13,5 @@ public interface ILessonRepository
     Task<List<Lesson>> GetTrackedByCourseAsync(Guid courseId);
     Task<List<LessonItem>> GetListByCourseAsync(Guid courseId);
     Task<int> GetMaxOrderIndexAsync(Guid courseId);
-    Task<int> CountAsync(Guid? instructorId);
+    Task<int> CountByInstructorAsync(Guid instructorId);
 }

@@ -2,25 +2,25 @@
 
 <dl class="cs-stat-grid">
     <div class="cs-stat">
-        <dt>Người dùng</dt>
+        <dt>Người dùng <i class="bi bi-people" aria-hidden="true"></i></dt>
         <dd class="cs-num">@DisplayFormat.Number(Model.UserCount)</dd>
-        <span class="cs-small">@DisplayFormat.Number(Model.StudentCount) học viên · @DisplayFormat.Number(Model.InstructorCount) giảng viên</span>
+        <span class="cs-small">@DisplayFormat.Number(Model.StudentCount) học viên</span>
     </div>
     <div class="cs-stat">
-        <dt>Khóa học</dt>
+        <dt>Khóa học <i class="bi bi-collection-play" aria-hidden="true"></i></dt>
         <dd class="cs-num">@DisplayFormat.Number(Model.CourseCount)</dd>
         <span class="cs-small">@DisplayFormat.Number(Model.PublishedCourseCount) đang xuất bản</span>
     </div>
     <div class="cs-stat">
-        <dt>Bài giảng</dt>
-        <dd class="cs-num">@DisplayFormat.Number(Model.LessonCount)</dd>
+        <dt>Giảng viên <i class="bi bi-person-video3" aria-hidden="true"></i></dt>
+        <dd class="cs-num">@DisplayFormat.Number(Model.InstructorCount)</dd>
     </div>
     <div class="cs-stat">
-        <dt>Lượt đăng ký</dt>
+        <dt>Lượt đăng ký <i class="bi bi-journal-check" aria-hidden="true"></i></dt>
         <dd class="cs-num">@DisplayFormat.Number(Model.EnrollmentCount)</dd>
     </div>
     <div class="cs-stat">
-        <dt>Danh mục</dt>
+        <dt>Danh mục <i class="bi bi-tags" aria-hidden="true"></i></dt>
         <dd class="cs-num">@DisplayFormat.Number(Model.CategoryCount)</dd>
     </div>
 </dl>

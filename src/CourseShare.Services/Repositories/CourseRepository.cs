@@ -154,9 +154,10 @@ public class CourseRepository : ICourseRepository
             query = query.Where(course => course.Title.Contains(keyword) || course.ShortDescription.Contains(keyword));
         }
 
-        if (criteria.CategoryId.HasValue)
+        if (criteria.CategorySlug is not null)
         {
-            query = query.Where(course => course.CategoryId == criteria.CategoryId.Value);
+            query = query.Where(course => _dbContext.Categories
+                .Any(category => category.Id == course.CategoryId && category.Slug == criteria.CategorySlug));
         }
 
         if (criteria.Level.HasValue)

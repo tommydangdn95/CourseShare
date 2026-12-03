@@ -5,7 +5,7 @@
     <div class="cs-chips" aria-label="Danh mục">
         @foreach (var category in Model.Categories)
         {
-            <a class="cs-chip" href="/course?categoryId=@category.CategoryId">@category.Name (@category.PublishedCourseCount)</a>
+            <a class="cs-chip" href="/course?category=@category.Slug">@category.Name (@category.PublishedCourseCount)</a>
         }
     </div>
 </div>

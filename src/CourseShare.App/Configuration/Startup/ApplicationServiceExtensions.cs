@@ -26,7 +26,7 @@ public static class ApplicationServiceExtensions
         services.AddIdentity<ApplicationUser, IdentityRole<Guid>>(ConfigureIdentity)
             .AddEntityFrameworkStores<AppDbContext>()
             .AddDefaultTokenProviders()
-            .AddErrorDescriber<VietnameseIdentityErrorDescriber>()
+            .AddErrorDescriber<AppIdentityErrorDescriber>()
             .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>();
         services.Configure<SecurityStampValidatorOptions>(ConfigureSecurityStampValidator);
 

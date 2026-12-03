@@ -48,6 +48,14 @@ public class CategoryService : ICategoryService
         return categories;
     }
 
+    public async Task<List<SelectListItem>> GetSlugSelectListAsync()
+    {
+        var categories = await _categoryRepository.GetAllAsync();
+        return categories
+            .Select(category => new SelectListItem(category.Name, category.Slug))
+            .ToList();
+    }
+
     public async Task<List<SelectListItem>> GetSelectListAsync(Guid? selectedCategoryId)
     {
         var categories = await GetAllAsync();
@@ -89,7 +97,7 @@ public class CategoryService : ICategoryService
             return ResultData<Guid>.From(nameCheck);
         }
 
-        var slug = await GenerateUniqueSlugAsync(name, null);
+        var slug = await GenerateUniqueSlugAsync(name);
         var category = new Category
         {
             Name = name,
@@ -121,11 +129,6 @@ public class CategoryService : ICategoryService
         if (!nameCheck.IsSuccess)
         {
             return nameCheck;
-        }
-
-        if (!string.Equals(category.Name, name, StringComparison.Ordinal))
-        {
-            category.Slug = await GenerateUniqueSlugAsync(name, category.Id);
         }
 
         category.Name = name;
@@ -176,17 +179,17 @@ public class CategoryService : ICategoryService
         return Result.Success();
     }
 
-    private async Task<string> GenerateUniqueSlugAsync(string name, Guid? excludedCategoryId)
+    private async Task<string> GenerateUniqueSlugAsync(string name)
     {
         var baseSlug = SlugGenerator.CreateBaseSlug(name, SlugGenerator.CategorySlugMaximumLength);
         var slug = baseSlug;
         var suffix = SlugGenerator.FirstDuplicateSuffix;
-        var slugExists = await _categoryRepository.SlugExistsAsync(slug, excludedCategoryId);
+        var slugExists = await _categoryRepository.SlugExistsAsync(slug);
         while (slugExists)
         {
             slug = SlugGenerator.AppendSuffix(baseSlug, suffix);
             suffix++;
-            slugExists = await _categoryRepository.SlugExistsAsync(slug, excludedCategoryId);
+            slugExists = await _categoryRepository.SlugExistsAsync(slug);
         }
 
         return slug;

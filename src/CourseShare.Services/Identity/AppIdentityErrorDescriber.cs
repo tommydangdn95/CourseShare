@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace CourseShare.Services.Identity;
 
-public sealed class VietnameseIdentityErrorDescriber : IdentityErrorDescriber
+public sealed class AppIdentityErrorDescriber : IdentityErrorDescriber
 {
     public override IdentityError DuplicateEmail(string email)
     {

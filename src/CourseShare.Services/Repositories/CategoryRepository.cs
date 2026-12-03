@@ -58,10 +58,9 @@ public class CategoryRepository : ICategoryRepository
         return _dbContext.Categories.AnyAsync(category => category.Name == name && category.Id != excludedCategoryId);
     }
 
-    public Task<bool> SlugExistsAsync(string slug, Guid? excludedCategoryId)
+    public Task<bool> SlugExistsAsync(string slug)
     {
-        return _dbContext.Categories.IgnoreQueryFilters()
-            .AnyAsync(category => category.Slug == slug && category.Id != excludedCategoryId);
+        return _dbContext.Categories.IgnoreQueryFilters().AnyAsync(category => category.Slug == slug);
     }
 
     public Task<int> CountAsync()

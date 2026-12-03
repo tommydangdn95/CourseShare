@@ -100,17 +100,13 @@ public class LessonRepository : ILessonRepository
             .MaxAsync(lesson => (int?)lesson.OrderIndex) ?? 0;
     }
 
-    public Task<int> CountAsync(Guid? instructorId)
+    public Task<int> CountByInstructorAsync(Guid instructorId)
     {
         var query =
             from lesson in _dbContext.Lessons.AsNoTracking()
             join course in _dbContext.Courses on lesson.CourseId equals course.Id
-            select new { lesson, course };
-
-        if (instructorId.HasValue)
-        {
-            query = query.Where(row => row.course.InstructorId == instructorId.Value);
-        }
+            where course.InstructorId == instructorId
+            select lesson.Id;
 
         return query.CountAsync();
     }

@@ -454,7 +454,11 @@ textarea.form-control { min-height: 96px; }
 .cs-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 0; }
 .cs-shortcut-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 .cs-stat { background: var(--cs-surface); border: 1px solid var(--cs-line); border-radius: var(--cs-radius); padding: 20px; }
-.cs-stat dt { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cs-ink-muted); }
+.cs-stat dt { display: flex; align-items: center; justify-content: space-between; min-height: 40px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--cs-ink-muted); }
+.cs-stat dt .bi {
+  display: grid; place-items: center; width: 40px; height: 40px; flex: none;
+  font-size: 20px; color: var(--cs-primary-ink); background: var(--cs-primary-soft); border-radius: var(--cs-radius);
+}
 .cs-stat dd { font-size: 32px; font-weight: 700; margin: 4px 0 2px; letter-spacing: -0.02em; }
 
 .cs-learn-body { background: var(--cs-paper); }

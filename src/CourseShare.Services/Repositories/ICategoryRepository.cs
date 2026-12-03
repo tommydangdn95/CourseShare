@@ -13,7 +13,7 @@ public interface ICategoryRepository
     Task<Category?> GetByIdAsync(Guid categoryId);
     Task<bool> ExistsAsync(Guid categoryId);
     Task<bool> NameExistsAsync(string name, Guid? excludedCategoryId);
-    Task<bool> SlugExistsAsync(string slug, Guid? excludedCategoryId);
+    Task<bool> SlugExistsAsync(string slug);
     Task<int> CountAsync();
     Task<PagedResult<CategoryItem>> GetListAsync(GetListCategoryCriteria criteria);
     Task<List<CategoryItem>> GetAllAsync();

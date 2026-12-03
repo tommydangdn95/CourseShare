@@ -23,7 +23,7 @@ public class CatalogService : ICatalogService
     private const string CourseListUrl = "/course";
     private const string NoPublishedCourseMessage = "Chưa có khóa học nào được xuất bản.";
 
-    private static readonly CultureInfo VietnameseCulture = CultureInfo.GetCultureInfo("vi-VN");
+    private static readonly CultureInfo DisplayCulture = CultureInfo.GetCultureInfo("vi-VN");
 
     private readonly ICourseRepository _courseRepository;
     private readonly ILessonRepository _lessonRepository;
@@ -64,7 +64,7 @@ public class CatalogService : ICatalogService
 
     public async Task<CatalogFilter> GetFilterAsync()
     {
-        var categoryOptions = await _categoryService.GetSelectListAsync(null);
+        var categoryOptions = await _categoryService.GetSlugSelectListAsync();
         var allCategoriesOption = new SelectListItem("Tất cả danh mục", string.Empty);
         categoryOptions.Insert(0, allCategoriesOption);
 
@@ -236,7 +236,7 @@ public class CatalogService : ICatalogService
     {
         var pagedCourses = await _courseRepository.GetListAsync(criteria);
         var courses = pagedCourses.Items.Select(ToCardItem).ToList();
-        var hasFilter = criteria.Keyword is not null || criteria.CategoryId.HasValue || criteria.Level.HasValue;
+        var hasFilter = criteria.Keyword is not null || criteria.CategorySlug is not null || criteria.Level.HasValue;
         var emptyState = CreateListEmptyState(hasFilter);
 
         var courseCardList = new CourseCardList
@@ -302,7 +302,7 @@ public class CatalogService : ICatalogService
         var criteria = new GetListCourseCriteria
         {
             Keyword = query.Keyword.TrimToNull(),
-            CategoryId = query.CategoryId,
+            CategorySlug = query.Category.TrimToNull(),
             Level = query.Level,
             Status = CourseStatus.Published,
             SortOrder = sortOrder,
@@ -330,7 +330,7 @@ public class CatalogService : ICatalogService
             return "Không có khóa học phù hợp.";
         }
 
-        var formattedCount = totalCount.ToString("N0", VietnameseCulture);
+        var formattedCount = totalCount.ToString("N0", DisplayCulture);
         return $"{formattedCount} khóa học";
     }
 

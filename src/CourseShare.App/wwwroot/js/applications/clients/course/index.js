@@ -1,4 +1,4 @@
-var CATALOG_FILTER_FIELDS = ['Keyword', 'CategoryId', 'Level', 'SortOrder'];
+var CATALOG_FILTER_FIELDS = ['Keyword', 'Category', 'Level', 'SortOrder'];
 
 let currentCatalogPage = 1;
 
@@ -40,9 +40,12 @@ function readCatalogFilter() {
 }
 
 function updateCatalogUrl(request) {
-    const parameters = new URLSearchParams(request);
+    const parameters = new URLSearchParams();
+    $.each(request, function (fieldName, value) {
+        parameters.set(fieldName.toLowerCase(), value);
+    });
     if (currentCatalogPage <= 1) {
-        parameters.delete('Page');
+        parameters.delete('page');
     }
 
     const queryString = parameters.toString();
