@@ -18,26 +18,26 @@
             <div class="mb-3">
                 <label asp-for="FullName" class="form-label"></label>
                 <input asp-for="FullName" class="form-control" autocomplete="name" autofocus />
-                <span asp-validation-for="FullName" class="invalid-feedback"></span>
+                <span data-error-for="FullName" class="invalid-feedback"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Email" class="form-label"></label>
                 <input asp-for="Email" class="form-control" autocomplete="email" />
-                <span asp-validation-for="Email" class="invalid-feedback"></span>
+                <span data-error-for="Email" class="invalid-feedback"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Password" class="form-label"></label>
                 <input asp-for="Password" class="form-control" autocomplete="new-password" aria-describedby="passwordHelp" />
                 <div id="passwordHelp" class="form-text">Tối thiểu 8 ký tự, có chữ hoa, chữ thường và chữ số.</div>
-                <span asp-validation-for="Password" class="invalid-feedback"></span>
+                <span data-error-for="Password" class="invalid-feedback"></span>
             </div>
 
             <div class="mb-4">
                 <label asp-for="ConfirmPassword" class="form-label"></label>
                 <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" />
-                <span asp-validation-for="ConfirmPassword" class="invalid-feedback"></span>
+                <span data-error-for="ConfirmPassword" class="invalid-feedback"></span>
             </div>
 
             <button type="submit" class="btn btn-primary w-100">Đăng ký</button>

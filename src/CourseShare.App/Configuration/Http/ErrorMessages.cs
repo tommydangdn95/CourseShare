@@ -1,4 +1,4 @@
-namespace CourseShare.App.Infrastructure.Http;
+namespace CourseShare.App.Configuration.Http;
 
 public static class ErrorMessages
 {

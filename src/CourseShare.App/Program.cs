@@ -1,4 +1,4 @@
-using CourseShare.App.Infrastructure.Startup;
+using CourseShare.App.Configuration.Startup;
 
 var builder = WebApplication.CreateBuilder(args);
 

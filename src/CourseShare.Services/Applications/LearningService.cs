@@ -24,16 +24,16 @@ public class LearningService : ILearningService
     private readonly ILessonProgressRepository _lessonProgressRepository;
     private readonly ILessonRepository _lessonRepository;
     private readonly ICourseRepository _courseRepository;
-    private readonly ICatalogCache _catalogCache;
+    private readonly IAppCache _appCache;
 
     public LearningService(IEnrollmentRepository enrollmentRepository, ILessonProgressRepository lessonProgressRepository,
-        ILessonRepository lessonRepository, ICourseRepository courseRepository, ICatalogCache catalogCache)
+        ILessonRepository lessonRepository, ICourseRepository courseRepository, IAppCache appCache)
     {
         _enrollmentRepository = enrollmentRepository;
         _lessonProgressRepository = lessonProgressRepository;
         _lessonRepository = lessonRepository;
         _courseRepository = courseRepository;
-        _catalogCache = catalogCache;
+        _appCache = appCache;
     }
 
     public async Task<IResultData<LearningCourseList>> GetListAsync(GetListLearning query, Guid userId)
@@ -197,7 +197,7 @@ public class LearningService : ILearningService
     private async Task<List<LearningLessonItem>> GetCachedLessonsAsync(Guid courseId)
     {
         var cacheEntry = CacheEntry.CourseLessons(courseId);
-        if (_catalogCache.TryGetValue(cacheEntry, out List<LearningLessonItem>? cachedLessons))
+        if (_appCache.TryGetValue(cacheEntry, out List<LearningLessonItem>? cachedLessons))
         {
             return cachedLessons;
         }
@@ -214,7 +214,7 @@ public class LearningService : ILearningService
             })
             .ToList();
 
-        _catalogCache.Set(cacheEntry, lessons);
+        _appCache.Set(cacheEntry, lessons);
         return lessons;
     }
 

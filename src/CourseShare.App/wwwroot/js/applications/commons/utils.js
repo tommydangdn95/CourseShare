@@ -25,19 +25,42 @@ var DIALOG_CLASSES = {
     confirmButton: 'btn btn-primary',
     cancelButton: 'btn btn-outline-secondary'
 };
+var PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/;
 var DANGER_DIALOG_CLASSES = $.extend({}, DIALOG_CLASSES, { confirmButton: 'btn btn-danger' });
 
 $(function () {
-    configureFormValidation();
+    registerValidationMethods();
     $(document).on('click', '.js-logout', onLogout);
 });
 
-function configureFormValidation() {
-    if (!$.validator || !$.validator.unobtrusive) {
+function registerValidationMethods() {
+    if (!$.validator) {
         return;
     }
 
-    $.validator.unobtrusive.options = { errorClass: 'is-invalid' };
+    $.validator.addMethod('passwordPattern', function (value, element) {
+        return this.optional(element) || PASSWORD_PATTERN.test(value);
+    });
+}
+
+function setupFormValidation($form, rules, messages) {
+    $form.validate({
+        rules: rules,
+        messages: messages,
+        errorClass: 'is-invalid',
+        onsubmit: false,
+        showErrors: showValidationErrors
+    });
+}
+
+function showValidationErrors(errorMap, errorList) {
+    const $form = $(this.currentForm);
+    this.currentElements.each(function () {
+        clearFieldError($form, this.name);
+    });
+    errorList.forEach(function (validationError) {
+        showFieldError($form, validationError.element.name, validationError.message);
+    });
 }
 
 function getAntiForgeryToken() {
@@ -216,13 +239,13 @@ function showFieldErrors($form, errors) {
 
     const generalMessages = [];
     $.each(errors, function (fieldName, message) {
-        const $message = $form.find('[data-valmsg-for="' + fieldName + '"]');
+        const $message = $form.find('[data-error-for="' + fieldName + '"]');
         if (fieldName === '' || $message.length === 0) {
             generalMessages.push(message);
             return;
         }
 
-        $message.text(message).removeClass('field-validation-valid').addClass('field-validation-error');
+        $message.text(message);
         $form.find('[name="' + fieldName + '"]').addClass('is-invalid');
     });
 
@@ -235,7 +258,7 @@ function showFieldErrors($form, errors) {
 
 function clearFieldErrors($form) {
     $form.find('[data-form-alert]').text('').prop('hidden', true);
-    $form.find('[data-valmsg-for]').text('').removeClass('field-validation-error').addClass('field-validation-valid');
+    $form.find('[data-error-for]').text('');
     $form.find('.is-invalid').removeClass('is-invalid');
 }
 
@@ -359,6 +382,6 @@ function showFieldError($form, fieldName, message) {
 }
 
 function clearFieldError($form, fieldName) {
-    $form.find('[data-valmsg-for="' + fieldName + '"]').text('');
+    $form.find('[data-error-for="' + fieldName + '"]').text('');
     $form.find('[name="' + fieldName + '"]').removeClass('is-invalid');
 }

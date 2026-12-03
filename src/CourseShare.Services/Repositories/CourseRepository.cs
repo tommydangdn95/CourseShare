@@ -118,9 +118,9 @@ public class CourseRepository : ICourseRepository
     public Task<CourseDetailItem?> GetDetailBySlugAsync(string slug)
     {
         return (from course in _dbContext.Courses.AsNoTracking()
-            where course.Slug == slug
             join category in _dbContext.Categories on course.CategoryId equals category.Id
             join instructor in _dbContext.Users on course.InstructorId equals instructor.Id
+            where course.Slug == slug
             select new CourseDetailItem
             {
                 CourseId = course.Id,

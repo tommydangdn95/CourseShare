@@ -14,14 +14,14 @@ public class EnrollmentService : IEnrollmentService
 
     private readonly IEnrollmentRepository _enrollmentRepository;
     private readonly ICourseRepository _courseRepository;
-    private readonly ICatalogCache _catalogCache;
+    private readonly IAppCache _appCache;
 
     public EnrollmentService(IEnrollmentRepository enrollmentRepository, ICourseRepository courseRepository,
-        ICatalogCache catalogCache)
+        IAppCache appCache)
     {
         _enrollmentRepository = enrollmentRepository;
         _courseRepository = courseRepository;
-        _catalogCache = catalogCache;
+        _appCache = appCache;
     }
 
     public async Task<IResultData<EnrollmentResult>> CreateAsync(CreateEnrollment model, Guid userId, bool isStudent)
@@ -67,7 +67,7 @@ public class EnrollmentService : IEnrollmentService
             return ResultData<EnrollmentResult>.SuccessData(AlreadyEnrolledMessage, unchangedResult);
         }
 
-        _catalogCache.InvalidateCourse(course.Id);
+        _appCache.InvalidateCourse(course.Id);
         var enrolledResult = ToResult(course.EnrollmentCount);
         return ResultData<EnrollmentResult>.SuccessData("Đã đăng ký khóa học.", enrolledResult);
     }
@@ -95,7 +95,7 @@ public class EnrollmentService : IEnrollmentService
             return ResultData<EnrollmentResult>.Failed("Không hủy được đăng ký.");
         }
 
-        _catalogCache.InvalidateCourse(course.Id);
+        _appCache.InvalidateCourse(course.Id);
         var cancelledResult = ToResult(course.EnrollmentCount);
         return ResultData<EnrollmentResult>.SuccessData("Đã hủy đăng ký khóa học.", cancelledResult);
     }

@@ -9,7 +9,7 @@ using CourseShare.Services.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace CourseShare.App.Infrastructure.Startup;
+namespace CourseShare.App.Configuration.Startup;
 
 public static class ApplicationServiceExtensions
 {
@@ -31,7 +31,7 @@ public static class ApplicationServiceExtensions
         services.Configure<SecurityStampValidatorOptions>(ConfigureSecurityStampValidator);
 
         services.AddMemoryCache();
-        services.AddSingleton<ICatalogCache, CatalogCache>();
+        services.AddSingleton<IAppCache, AppCache>();
 
         var storageSection = configuration.GetSection(StorageOptions.SectionName);
         var seedSection = configuration.GetSection(SeedOptions.SectionName);

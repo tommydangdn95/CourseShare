@@ -1,4 +1,4 @@
-namespace CourseShare.App.Infrastructure.Presentation;
+namespace CourseShare.App.Configuration.Presentation;
 
 public static class ManagementNavigation
 {

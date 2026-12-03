@@ -1,9 +1,9 @@
-using CourseShare.App.Infrastructure.Http;
+using CourseShare.App.Configuration.Http;
 using CourseShare.Services.Data;
 using CourseShare.Services.Options;
 using Microsoft.Extensions.Options;
 
-namespace CourseShare.App.Infrastructure.Startup;
+namespace CourseShare.App.Configuration.Startup;
 
 public static class WebApplicationExtensions
 {

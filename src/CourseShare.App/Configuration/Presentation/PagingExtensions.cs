@@ -1,6 +1,6 @@
 using CourseShare.Services.Dtos;
 
-namespace CourseShare.App.Infrastructure.Presentation;
+namespace CourseShare.App.Configuration.Presentation;
 
 public static class PagingExtensions
 {

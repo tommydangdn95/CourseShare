@@ -11,19 +11,19 @@
         <div class="mb-3">
             <label asp-for="Name" class="form-label"></label>
             <input asp-for="Name" class="form-control" autocomplete="off" />
-            <span asp-validation-for="Name" class="invalid-feedback"></span>
+            <span data-error-for="Name" class="invalid-feedback"></span>
         </div>
         <div class="mb-3">
             <label asp-for="Description" class="form-label"></label>
             <textarea asp-for="Description" class="form-control" rows="3"></textarea>
-            <span asp-validation-for="Description" class="invalid-feedback"></span>
+            <span data-error-for="Description" class="invalid-feedback"></span>
         </div>
         <div>
             <label asp-for="DisplayOrder" class="form-label"></label>
             <input asp-for="DisplayOrder" type="number" class="form-control" min="0" max="@CreateCategory.MaximumDisplayOrder"
                    aria-describedby="displayOrderHelp" />
             <div id="displayOrderHelp" class="form-text">Số nhỏ hiển thị trước.</div>
-            <span asp-validation-for="DisplayOrder" class="invalid-feedback"></span>
+            <span data-error-for="DisplayOrder" class="invalid-feedback"></span>
         </div>
     </div>
     <div class="modal-footer">

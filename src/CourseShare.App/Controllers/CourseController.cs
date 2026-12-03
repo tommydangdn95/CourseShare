@@ -1,4 +1,4 @@
-using CourseShare.App.Infrastructure.Session;
+using CourseShare.App.Configuration.Session;
 using CourseShare.Services.Applications;
 using CourseShare.Services.Dtos;
 using CourseShare.Services.ViewModels.Clients._CourseViewModels;

@@ -2,7 +2,7 @@ using System.Globalization;
 using CourseShare.Services.Enums;
 using CourseShare.Services.Utils;
 
-namespace CourseShare.App.Infrastructure.Presentation;
+namespace CourseShare.App.Configuration.Presentation;
 
 public static class DisplayFormat
 {

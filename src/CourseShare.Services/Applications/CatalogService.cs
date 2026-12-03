@@ -30,18 +30,18 @@ public class CatalogService : ICatalogService
     private readonly IEnrollmentRepository _enrollmentRepository;
     private readonly IUserRepository _userRepository;
     private readonly ICategoryService _categoryService;
-    private readonly ICatalogCache _catalogCache;
+    private readonly IAppCache _appCache;
 
     public CatalogService(ICourseRepository courseRepository, ILessonRepository lessonRepository,
         IEnrollmentRepository enrollmentRepository, IUserRepository userRepository, ICategoryService categoryService,
-        ICatalogCache catalogCache)
+        IAppCache appCache)
     {
         _courseRepository = courseRepository;
         _lessonRepository = lessonRepository;
         _enrollmentRepository = enrollmentRepository;
         _userRepository = userRepository;
         _categoryService = categoryService;
-        _catalogCache = catalogCache;
+        _appCache = appCache;
     }
 
     public async Task<HomePage> GetHomeAsync(IReadOnlyList<Guid> recentlyViewedCourseIds)
@@ -168,7 +168,7 @@ public class CatalogService : ICatalogService
         }
 
         var cacheEntry = CacheEntry.CourseDetail(courseId.Value);
-        if (_catalogCache.TryGetValue(cacheEntry, out CourseDetail? cachedDetail))
+        if (_appCache.TryGetValue(cacheEntry, out CourseDetail? cachedDetail))
         {
             return cachedDetail;
         }
@@ -176,7 +176,7 @@ public class CatalogService : ICatalogService
         var detail = await LoadCourseDetailAsync(slug);
         if (detail is not null)
         {
-            _catalogCache.Set(cacheEntry, detail);
+            _appCache.Set(cacheEntry, detail);
         }
 
         return detail;

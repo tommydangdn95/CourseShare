@@ -1,6 +1,27 @@
 var PROFILE_IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
 
+var PROFILE_RULES = {
+    FullName: {
+        required: true,
+        maxlength: 100
+    },
+    Bio: {
+        maxlength: 1000
+    }
+};
+
+var PROFILE_MESSAGES = {
+    FullName: {
+        required: 'Vui lòng nhập họ tên.',
+        maxlength: 'Họ tên tối đa 100 ký tự.'
+    },
+    Bio: {
+        maxlength: 'Giới thiệu tối đa 1000 ký tự.'
+    }
+};
+
 $(function () {
+    setupFormValidation($('#profileForm'), PROFILE_RULES, PROFILE_MESSAGES);
     $('#profileForm').on('submit', onSubmitProfileForm);
     $('#Avatar').on('change', onChangeProfileAvatar);
 });

@@ -25,14 +25,14 @@
             <div class="mb-3">
                 <label asp-for="Title" class="form-label"></label>
                 <input asp-for="Title" class="form-control" />
-                <span asp-validation-for="Title" class="invalid-feedback"></span>
+                <span data-error-for="Title" class="invalid-feedback"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Content" class="form-label"></label>
                 <textarea asp-for="Content" class="form-control" rows="10" aria-describedby="contentHelp"></textarea>
                 <div id="contentHelp" class="form-text">Văn bản thường, xuống dòng được giữ nguyên. Tối đa 20.000 ký tự.</div>
-                <span asp-validation-for="Content" class="invalid-feedback"></span>
+                <span data-error-for="Content" class="invalid-feedback"></span>
             </div>
 
             <div class="form-check mb-3">
@@ -51,7 +51,7 @@
             <input asp-for="Video" type="file" class="form-control" accept="@UploadConst.AcceptedVideoTypes"
                    data-max-megabytes="@Model.MaximumVideoSizeInMegabytes" aria-describedby="videoHelp" />
             <div id="videoHelp" class="form-text">MP4 hoặc WebM, tối đa @(Model.MaximumVideoSizeInMegabytes)MB.</div>
-            <span asp-validation-for="Video" class="invalid-feedback"></span>
+            <span data-error-for="Video" class="invalid-feedback"></span>
             <p class="cs-small cs-num mt-2" id="videoInfo" aria-live="polite"></p>
         </div>
     </div>

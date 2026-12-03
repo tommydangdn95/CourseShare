@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace CourseShare.Services.Caching;
 
-public interface ICatalogCache
+public interface IAppCache
 {
     bool TryGetValue<TValue>(CacheEntry entry, [NotNullWhen(true)] out TValue? value);
 

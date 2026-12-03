@@ -1,4 +1,4 @@
-using CourseShare.App.Infrastructure.Session;
+using CourseShare.App.Configuration.Session;
 using CourseShare.Services.Applications;
 using Microsoft.AspNetCore.Mvc;
 

@@ -1,6 +1,6 @@
 using CourseShare.Services.Consts;
 
-namespace CourseShare.App.Infrastructure.Startup;
+namespace CourseShare.App.Configuration.Startup;
 
 public static class StoragePaths
 {

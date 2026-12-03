@@ -19,15 +19,15 @@ public class LessonService : ILessonService
     private readonly ILessonRepository _lessonRepository;
     private readonly ICourseRepository _courseRepository;
     private readonly IUploadService _uploadService;
-    private readonly ICatalogCache _catalogCache;
+    private readonly IAppCache _appCache;
 
     public LessonService(ILessonRepository lessonRepository, ICourseRepository courseRepository, IUploadService uploadService,
-        ICatalogCache catalogCache)
+        IAppCache appCache)
     {
         _lessonRepository = lessonRepository;
         _courseRepository = courseRepository;
         _uploadService = uploadService;
-        _catalogCache = catalogCache;
+        _appCache = appCache;
     }
 
     public async Task<IResultData<LessonList>> GetListAsync(Guid courseId, Guid userId, bool isAdmin)
@@ -146,7 +146,7 @@ public class LessonService : ILessonService
             return ResultData<Guid>.Failed("Không lưu được bài giảng.");
         }
 
-        _catalogCache.InvalidateCourse(course.Id);
+        _appCache.InvalidateCourse(course.Id);
         return ResultData<Guid>.SuccessData("Đã thêm bài giảng.", lesson.Id);
     }
 
@@ -183,7 +183,7 @@ public class LessonService : ILessonService
             return ResultData<Guid>.Failed("Không lưu được bài giảng.");
         }
 
-        _catalogCache.InvalidateCourse(course.Id);
+        _appCache.InvalidateCourse(course.Id);
         return ResultData<Guid>.SuccessData("Đã lưu bài giảng.", course.Id);
     }
 
@@ -214,7 +214,7 @@ public class LessonService : ILessonService
             return Result.Failed("Không xóa được bài giảng.");
         }
 
-        _catalogCache.InvalidateCourse(course.Id);
+        _appCache.InvalidateCourse(course.Id);
         if (courseWasHidden)
         {
             return Result.Success("Đã xóa bài giảng. Khóa học không còn bài nào nên đã được chuyển sang trạng thái ẩn.");
@@ -255,7 +255,7 @@ public class LessonService : ILessonService
         }
 
         var course = courseResult.Data!;
-        _catalogCache.InvalidateCourse(course.Id);
+        _appCache.InvalidateCourse(course.Id);
         return Result.Success("Đã lưu thứ tự bài giảng.");
     }
 

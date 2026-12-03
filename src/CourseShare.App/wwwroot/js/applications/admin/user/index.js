@@ -2,6 +2,54 @@ var USER_BASE_URL = '/admin/user';
 
 let currentUserPage = 1;
 
+var USER_RULES = {
+    FullName: {
+        required: true,
+        maxlength: 100
+    },
+    Email: {
+        required: true,
+        email: true,
+        maxlength: 256
+    },
+    Role: {
+        required: true
+    },
+    Password: {
+        required: true,
+        rangelength: [8, 100],
+        passwordPattern: true
+    },
+    ConfirmPassword: {
+        required: true,
+        equalTo: '#Password'
+    }
+};
+
+var USER_MESSAGES = {
+    FullName: {
+        required: 'Vui lòng nhập họ tên.',
+        maxlength: 'Họ tên tối đa 100 ký tự.'
+    },
+    Email: {
+        required: 'Vui lòng nhập email.',
+        email: 'Email không hợp lệ.',
+        maxlength: 'Email tối đa 256 ký tự.'
+    },
+    Role: {
+        required: 'Vui lòng chọn vai trò.'
+    },
+    Password: {
+        required: 'Vui lòng nhập mật khẩu.',
+        rangelength: 'Mật khẩu phải có từ 8 đến 100 ký tự.',
+        passwordPattern: 'Mật khẩu phải có chữ hoa, chữ thường và chữ số.'
+    },
+    ConfirmPassword: {
+        required: 'Vui lòng nhập lại mật khẩu.',
+        equalTo: 'Mật khẩu nhập lại không khớp.'
+    }
+};
+
 $(function () {
     getListUser();
 
@@ -22,6 +70,7 @@ $(function () {
     });
 
     $('.js-create-user').on('click', onShowUserForm);
+    setupFormValidation($('#userForm'), USER_RULES, USER_MESSAGES);
     $('#userForm').on('submit', onSubmitUserForm);
 });
 

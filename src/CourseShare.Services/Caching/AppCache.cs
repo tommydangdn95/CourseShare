@@ -3,11 +3,11 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace CourseShare.Services.Caching;
 
-public sealed class CatalogCache : ICatalogCache
+public sealed class AppCache : IAppCache
 {
     private readonly IMemoryCache _memoryCache;
 
-    public CatalogCache(IMemoryCache memoryCache)
+    public AppCache(IMemoryCache memoryCache)
     {
         _memoryCache = memoryCache;
     }

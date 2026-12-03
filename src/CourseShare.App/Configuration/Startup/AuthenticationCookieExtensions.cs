@@ -1,8 +1,8 @@
-using CourseShare.App.Infrastructure.Http;
+using CourseShare.App.Configuration.Http;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
-namespace CourseShare.App.Infrastructure.Startup;
+namespace CourseShare.App.Configuration.Startup;
 
 public static class AuthenticationCookieExtensions
 {

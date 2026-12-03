@@ -99,10 +99,11 @@ public class EnrollmentRepository : IEnrollmentRepository
         var isCompleted = criteria.Status == LearningStatus.Completed;
         var query =
             from enrollment in _dbContext.Enrollments.AsNoTracking()
-            where enrollment.UserId == criteria.UserId && (enrollment.CompletedDate != null) == isCompleted
             join course in _dbContext.Courses on enrollment.CourseId equals course.Id
-            where course.Status == CourseStatus.Published
             join instructor in _dbContext.Users on course.InstructorId equals instructor.Id
+            where enrollment.UserId == criteria.UserId
+                && (enrollment.CompletedDate != null) == isCompleted
+                && course.Status == CourseStatus.Published
             orderby enrollment.LastAccessedDate ?? enrollment.CreatedDate descending
             select new EnrollmentItem
             {
@@ -125,9 +126,8 @@ public class EnrollmentRepository : IEnrollmentRepository
     private IQueryable<Enrollment> PublishedEnrollmentsOf(Guid userId)
     {
         return from enrollment in _dbContext.Enrollments.AsNoTracking()
-            where enrollment.UserId == userId
             join course in _dbContext.Courses on enrollment.CourseId equals course.Id
-            where course.Status == CourseStatus.Published
+            where enrollment.UserId == userId && course.Status == CourseStatus.Published
             select enrollment;
     }
 }

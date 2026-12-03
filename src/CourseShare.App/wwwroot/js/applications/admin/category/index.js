@@ -1,5 +1,37 @@
 var CATEGORY_BASE_URL = '/admin/category';
 
+var CATEGORY_RULES = {
+    Name: {
+        required: true,
+        maxlength: 100
+    },
+    Description: {
+        maxlength: 500
+    },
+    DisplayOrder: {
+        required: true,
+        digits: true,
+        min: 0,
+        max: 9999
+    }
+};
+
+var CATEGORY_MESSAGES = {
+    Name: {
+        required: 'Vui lòng nhập tên danh mục.',
+        maxlength: 'Tên danh mục tối đa 100 ký tự.'
+    },
+    Description: {
+        maxlength: 'Mô tả tối đa 500 ký tự.'
+    },
+    DisplayOrder: {
+        required: 'Vui lòng nhập thứ tự hiển thị.',
+        digits: 'Thứ tự hiển thị phải là số nguyên không âm.',
+        min: 'Thứ tự hiển thị từ 0 đến 9999.',
+        max: 'Thứ tự hiển thị từ 0 đến 9999.'
+    }
+};
+
 let currentCategoryPage = 1;
 
 $(function () {
@@ -48,7 +80,7 @@ async function onShowCategoryForm(formUrl) {
     try {
         const $modalContent = $('#categoryModal .modal-content');
         $modalContent.html(await loadHtml(formUrl));
-        $.validator.unobtrusive.parse($modalContent.find('form'));
+        setupFormValidation($modalContent.find('form'), CATEGORY_RULES, CATEGORY_MESSAGES);
         bootstrap.Modal.getOrCreateInstance('#categoryModal').show();
     } catch (error) {
         notifyError('Không mở được biểu mẫu', getErrorMessage(error));

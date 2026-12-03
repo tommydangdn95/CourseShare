@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace CourseShare.App.Infrastructure.Session;
+namespace CourseShare.App.Configuration.Session;
 
 public sealed class RecentlyViewedCourses
 {

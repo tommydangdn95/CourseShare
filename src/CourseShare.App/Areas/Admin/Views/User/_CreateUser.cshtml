@@ -10,30 +10,30 @@
         <div class="mb-3">
             <label asp-for="FullName" class="form-label"></label>
             <input asp-for="FullName" class="form-control" autocomplete="off" />
-            <span asp-validation-for="FullName" class="invalid-feedback"></span>
+            <span data-error-for="FullName" class="invalid-feedback"></span>
         </div>
         <div class="mb-3">
             <label asp-for="Email" class="form-label"></label>
             <input asp-for="Email" class="form-control" autocomplete="off" />
-            <span asp-validation-for="Email" class="invalid-feedback"></span>
+            <span data-error-for="Email" class="invalid-feedback"></span>
         </div>
         <div class="mb-3">
             <label asp-for="Role" class="form-label"></label>
             <select asp-for="Role" class="form-select" asp-items="Model.RoleOptions"></select>
-            <span asp-validation-for="Role" class="invalid-feedback"></span>
+            <span data-error-for="Role" class="invalid-feedback"></span>
         </div>
         <div class="mb-3">
             <label asp-for="Password" class="form-label"></label>
             <input asp-for="Password" class="form-control" autocomplete="new-password"
                    aria-describedby="passwordHelp" />
             <div id="passwordHelp" class="form-text">Tối thiểu 8 ký tự, có chữ hoa, chữ thường và chữ số. Gửi mật khẩu này cho người dùng để họ đăng nhập và tự đổi.</div>
-            <span asp-validation-for="Password" class="invalid-feedback"></span>
+            <span data-error-for="Password" class="invalid-feedback"></span>
         </div>
         <div>
             <label asp-for="ConfirmPassword" class="form-label"></label>
             <input asp-for="ConfirmPassword" class="form-control"
                    autocomplete="new-password" />
-            <span asp-validation-for="ConfirmPassword" class="invalid-feedback"></span>
+            <span data-error-for="ConfirmPassword" class="invalid-feedback"></span>
         </div>
     </div>
     <div class="modal-footer">

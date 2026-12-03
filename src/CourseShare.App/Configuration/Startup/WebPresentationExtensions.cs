@@ -1,15 +1,15 @@
 using System.Text.Encodings.Web;
 using System.Text.Json.Serialization;
 using System.Text.Unicode;
-using CourseShare.App.Infrastructure.Http;
-using CourseShare.App.Infrastructure.Session;
+using CourseShare.App.Configuration.Http;
+using CourseShare.App.Configuration.Session;
 using CourseShare.Services.Options;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.WebEncoders;
 
-namespace CourseShare.App.Infrastructure.Startup;
+namespace CourseShare.App.Configuration.Startup;
 
 public static class WebPresentationExtensions
 {
@@ -23,7 +23,7 @@ public static class WebPresentationExtensions
     {
         services.AddDataProtection().SetApplicationName(DataProtectionApplicationName);
         services.AddRouting(ConfigureRouting);
-        services.AddControllersWithViews(ConfigureMvc).AddJsonOptions(ConfigureJson);
+        services.AddControllersWithViews(ConfigureMvc).AddViewOptions(ConfigureView).AddJsonOptions(ConfigureJson);
         services.AddAntiforgery(ConfigureAntiforgery);
         services.AddSession(ConfigureSession);
         services.Configure<WebEncoderOptions>(ConfigureWebEncoder);
@@ -44,6 +44,11 @@ public static class WebPresentationExtensions
         options.Filters.Add(antiforgeryFilter);
         options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
         LanguageModelBindingMessages.Apply(options.ModelBindingMessageProvider);
+    }
+
+    private static void ConfigureView(MvcViewOptions options)
+    {
+        options.HtmlHelperOptions.ClientValidationEnabled = false;
     }
 
     private static void ConfigureJson(JsonOptions options)

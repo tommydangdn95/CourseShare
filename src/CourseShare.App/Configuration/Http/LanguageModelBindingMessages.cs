@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 
-namespace CourseShare.App.Infrastructure.Http;
+namespace CourseShare.App.Configuration.Http;
 
 public static class LanguageModelBindingMessages
 {

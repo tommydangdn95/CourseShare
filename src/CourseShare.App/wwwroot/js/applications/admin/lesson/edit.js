@@ -4,7 +4,28 @@ var VIDEO_METADATA_TIMEOUT_MILLISECONDS = 10000;
 
 let lessonPreviewObjectUrl = null;
 
+var EDIT_LESSON_RULES = {
+    Title: {
+        required: true,
+        maxlength: 200
+    },
+    Content: {
+        maxlength: 20000
+    }
+};
+
+var EDIT_LESSON_MESSAGES = {
+    Title: {
+        required: 'Vui lòng nhập tên bài giảng.',
+        maxlength: 'Tên bài giảng tối đa 200 ký tự.'
+    },
+    Content: {
+        maxlength: 'Nội dung tối đa 20000 ký tự.'
+    }
+};
+
 $(function () {
+    setupFormValidation($('#editLessonForm'), EDIT_LESSON_RULES, EDIT_LESSON_MESSAGES);
     $('#editLessonForm').on('submit', onSubmitEditLesson);
     $('#Video').on('change', onChangeLessonVideo);
 });

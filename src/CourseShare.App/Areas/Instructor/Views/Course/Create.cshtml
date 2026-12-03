@@ -20,7 +20,7 @@
             <div class="mb-3">
                 <label asp-for="Title" class="form-label"></label>
                 <input asp-for="Title" class="form-control" />
-                <span asp-validation-for="Title" class="invalid-feedback"></span>
+                <span data-error-for="Title" class="invalid-feedback"></span>
             </div>
 
             <div class="row g-3 mb-3">
@@ -29,12 +29,12 @@
                     <select asp-for="CategoryId" class="form-select" asp-items="Model.CategoryOptions">
                         <option value="">Chọn danh mục</option>
                     </select>
-                    <span asp-validation-for="CategoryId" class="invalid-feedback"></span>
+                    <span data-error-for="CategoryId" class="invalid-feedback"></span>
                 </div>
                 <div class="col-sm-6">
                     <label asp-for="Level" class="form-label"></label>
                     <select asp-for="Level" class="form-select" asp-items="Model.LevelOptions"></select>
-                    <span asp-validation-for="Level" class="invalid-feedback"></span>
+                    <span data-error-for="Level" class="invalid-feedback"></span>
                 </div>
             </div>
 
@@ -46,7 +46,7 @@
                         <option value="">Tôi phụ trách</option>
                     </select>
                     <div id="instructorHelp" class="form-text">Danh sách gồm tài khoản Giảng viên và Admin.</div>
-                    <span asp-validation-for="InstructorId" class="invalid-feedback"></span>
+                    <span data-error-for="InstructorId" class="invalid-feedback"></span>
                 </div>
             }
 
@@ -54,14 +54,14 @@
                 <label asp-for="ShortDescription" class="form-label"></label>
                 <textarea asp-for="ShortDescription" class="form-control" rows="3" aria-describedby="shortDescriptionHelp"></textarea>
                 <div id="shortDescriptionHelp" class="form-text">Hiển thị trên thẻ khóa học và đầu trang chi tiết. Tối đa 500 ký tự.</div>
-                <span asp-validation-for="ShortDescription" class="invalid-feedback"></span>
+                <span data-error-for="ShortDescription" class="invalid-feedback"></span>
             </div>
 
             <div class="mb-3">
                 <label asp-for="Description" class="form-label"></label>
                 <textarea asp-for="Description" class="form-control" rows="8" aria-describedby="descriptionHelp"></textarea>
                 <div id="descriptionHelp" class="form-text">Văn bản thường, xuống dòng được giữ nguyên. Tối đa 10.000 ký tự.</div>
-                <span asp-validation-for="Description" class="invalid-feedback"></span>
+                <span data-error-for="Description" class="invalid-feedback"></span>
             </div>
         </div>
 
@@ -74,7 +74,7 @@
             <input asp-for="Thumbnail" type="file" class="form-control" accept="@UploadConst.AcceptedImageTypes"
                    data-max-megabytes="@Model.MaximumImageSizeInMegabytes" aria-describedby="thumbnailHelp" />
             <div id="thumbnailHelp" class="form-text">JPG, PNG hoặc WebP, tối đa @(Model.MaximumImageSizeInMegabytes)MB, khuyến nghị 1280×720.</div>
-            <span asp-validation-for="Thumbnail" class="invalid-feedback"></span>
+            <span data-error-for="Thumbnail" class="invalid-feedback"></span>
         </div>
     </div>
 

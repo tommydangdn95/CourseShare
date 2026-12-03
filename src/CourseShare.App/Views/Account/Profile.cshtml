@@ -25,21 +25,21 @@
                 <input asp-for="Avatar" type="file" class="form-control" accept="@UploadConst.AcceptedImageTypes"
                        data-max-megabytes="@Model.MaximumImageSizeInMegabytes" aria-describedby="avatarHelp" />
                 <div id="avatarHelp" class="form-text">JPG, PNG hoặc WebP, tối đa @(Model.MaximumImageSizeInMegabytes)MB.</div>
-                <span asp-validation-for="Avatar" class="invalid-feedback"></span>
+                <span data-error-for="Avatar" class="invalid-feedback"></span>
             </div>
         </div>
 
         <div class="mb-3">
             <label asp-for="FullName" class="form-label"></label>
             <input asp-for="FullName" class="form-control" autocomplete="name" />
-            <span asp-validation-for="FullName" class="invalid-feedback"></span>
+            <span data-error-for="FullName" class="invalid-feedback"></span>
         </div>
 
         <div class="mb-4">
             <label asp-for="Bio" class="form-label"></label>
             <textarea asp-for="Bio" class="form-control" rows="5" aria-describedby="bioHelp"></textarea>
             <div id="bioHelp" class="form-text">Hiển thị trên trang hồ sơ giảng viên. Tối đa 1000 ký tự.</div>
-            <span asp-validation-for="Bio" class="invalid-feedback"></span>
+            <span data-error-for="Bio" class="invalid-feedback"></span>
         </div>
 
         <div class="d-flex gap-2">

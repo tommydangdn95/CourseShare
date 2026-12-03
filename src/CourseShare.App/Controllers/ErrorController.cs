@@ -1,4 +1,4 @@
-using CourseShare.App.Infrastructure.Http;
+using CourseShare.App.Configuration.Http;
 using CourseShare.Services.Dtos.Apis;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;

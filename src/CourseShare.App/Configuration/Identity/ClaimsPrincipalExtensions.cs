@@ -2,7 +2,7 @@ using System.Security.Claims;
 using CourseShare.Services.Identity;
 using CourseShare.Services.Utils;
 
-namespace CourseShare.App.Infrastructure.Identity;
+namespace CourseShare.App.Configuration.Identity;
 
 public static class ClaimsPrincipalExtensions
 {
